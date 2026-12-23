@@ -1,0 +1,346 @@
+[
+    {
+        "filename": "YARN-11584.json",
+        "creation_time": "2023-10-02T22:32:19.000+0000",
+        "bug_report": {
+            "Title": "[CS] Attempting to create Leaf Queue with empty shortname should fail without crashing RM",
+            "Description": "When an application submission attempts to auto-create a leaf queue with an empty short name, the Resource Manager (RM) should reject the submission without crashing. Currently, the RM crashes due to a FATAL exception caused by a metrics collision when a queue is created with an empty name, leading to a conflict in the metrics system.",
+            "StackTrace": [
+                "2023-09-12 20:23:43,294 FATAL org.apache.hadoop.yarn.event.EventDispatcher: Error in handling event type APP_ADDED to the Event Dispatcher",
+                "org.apache.hadoop.metrics2.MetricsException: Metrics source QueueMetrics,q0=root already exists!",
+                "at org.apache.hadoop.metrics2.lib.DefaultMetricsSystem.newSourceName(DefaultMetricsSystem.java:152)",
+                "at org.apache.hadoop.metrics2.lib.DefaultMetricsSystem.sourceName(DefaultMetricsSystem.java:125)",
+                "at org.apache.hadoop.metrics2.impl.MetricsSystemImpl.register(MetricsSystemImpl.java:229)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CSQueueMetrics.forQueue(CSQueueMetrics.java:309)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.AbstractCSQueue.<init>(AbstractCSQueue.java:147)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.AbstractLeafQueue.<init>(AbstractLeafQueue.java:148)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.LeafQueue.<init>(LeafQueue.java:42)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.ParentQueue.createNewQueue(ParentQueue.java:495)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.ParentQueue.addDynamicChildQueue(ParentQueue.java:563)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.ParentQueue.addDynamicLeafQueue(ParentQueue.java:517)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacitySchedulerQueueManager.createAutoQueue(CapacitySchedulerQueueManager.java:678)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacitySchedulerQueueManager.createQueue(CapacitySchedulerQueueManager.java:511)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler.getOrCreateQueueFromPlacementContext(CapacityScheduler.java:898)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler.addApplication(CapacityScheduler.java:962)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler.handle(CapacityScheduler.java:1920)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler.handle(CapacityScheduler.java:170)",
+                "at org.apache.hadoop.yarn.event.EventDispatcher$EventProcessor.run(EventDispatcher.java:66)",
+                "at java.base/java.lang.Thread.run(Thread.java:834)"
+            ],
+            "RootCause": "The root cause of the issue is that the system attempts to create a metrics source for a queue with an empty short name, leading to a collision in the metrics system. This occurs because the queue creation logic does not validate the short name before proceeding with the creation.",
+            "StepsToReproduce": [
+                "1. Submit an application with a queue name that results in an empty short name.",
+                "2. Observe the behavior of the Resource Manager."
+            ],
+            "ExpectedBehavior": "The Resource Manager should reject the application submission without crashing, and no queue should be created with an empty short name.",
+            "ObservedBehavior": "The Resource Manager crashes with a FATAL exception due to a metrics collision when attempting to create a queue with an empty short name.",
+            "Suggestions": "Implement validation checks to ensure that the short name of the queue is not empty before attempting to create the queue. If the short name is empty, reject the application submission gracefully.",
+            "problem_location": {
+                "files": [
+                    "CapacitySchedulerQueueManager.java",
+                    "CSQueueMetrics.java",
+                    "AbstractCSQueue.java",
+                    "AbstractLeafQueue.java",
+                    "LeafQueue.java",
+                    "ParentQueue.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacitySchedulerQueueManager",
+                    "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CSQueueMetrics",
+                    "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.AbstractCSQueue",
+                    "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.AbstractLeafQueue",
+                    "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.LeafQueue",
+                    "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.ParentQueue"
+                ],
+                "methods": [
+                    "CapacitySchedulerQueueManager.createQueue",
+                    "CSQueueMetrics.forQueue",
+                    "AbstractCSQueue.<init>",
+                    "AbstractLeafQueue.<init>",
+                    "LeafQueue.<init>",
+                    "ParentQueue.addDynamicLeafQueue"
+                ]
+            },
+            "possible_fix": "Add a validation check in the createQueue method of CapacitySchedulerQueueManager to ensure that the leafQueueName is not empty before proceeding with queue creation. If it is empty, throw a SchedulerDynamicEditException with an appropriate message."
+        }
+    },
+    {
+        "filename": "YARN-11608.json",
+        "creation_time": "2023-11-03T19:01:06.000+0000",
+        "bug_report": {
+            "Title": "QueueCapacityVectorInfo NPE when accessible labels config is used",
+            "Description": "The issue arises when the YARN Capacity Scheduler is configured with accessible node labels that do not have corresponding capacities defined. During the initialization of the queue's capacities map, entries for these unconfigured labels are created with zero capacities. When the scheduler info is requested, the system attempts to create capacity vectors for these labels, leading to a NullPointerException (NPE) when it encounters a label that lacks a configured capacity. This results in a failure of the UI and REST API, as the system cannot handle the absence of expected data.",
+            "StackTrace": [
+                "java.lang.NullPointerException",
+                "at org.apache.hadoop.yarn.server.resourcemanager.webapp.dao.QueueCapacityVectorInfo.<init>(QueueCapacityVectorInfo.java:39)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.webapp.dao.QueueCapacitiesInfo.<init>(QueueCapacitiesInfo.java:61)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.webapp.dao.CapacitySchedulerLeafQueueInfo.populateQueueCapacities(CapacitySchedulerLeafQueueInfo.java:108)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.webapp.dao.CapacitySchedulerQueueInfo.<init>(CapacitySchedulerQueueInfo.java:137)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.webapp.dao.CapacitySchedulerLeafQueueInfo.<init>(CapacitySchedulerLeafQueueInfo.java:66)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.webapp.dao.CapacitySchedulerInfo.getQueues(CapacitySchedulerInfo.java:197)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.webapp.dao.CapacitySchedulerInfo.<init>(CapacitySchedulerInfo.java:94)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.webapp.RMWebServices.getSchedulerInfo(RMWebServices.java:399)"
+            ],
+            "RootCause": "The root cause of the NPE is the attempt to create a QueueCapacityVectorInfo object with a null QueueCapacityVector when the capacities map contains entries for unconfigured labels. The code does not handle the case where a label exists in the capacities map but lacks a configured capacity.",
+            "StepsToReproduce": [
+                "Configure YARN with accessible node labels that do not have corresponding capacities defined.",
+                "Request the scheduler info via the REST API or UI.",
+                "Observe the resulting NullPointerException."
+            ],
+            "ExpectedBehavior": "The system should handle the absence of configured capacities for accessible labels gracefully, without throwing an exception. The API should return valid information about the queues without crashing.",
+            "ObservedBehavior": "The system throws a NullPointerException when attempting to create capacity vectors for unconfigured labels, resulting in a broken UI and REST API.",
+            "Suggestions": "Implement a null check in the QueueCapacityVectorInfo constructor to ensure that it does not attempt to create a vector for unconfigured labels. This will prevent the NPE and allow the system to function correctly.",
+            "problem_location": {
+                "files": [
+                    "QueueCapacityVectorInfo.java",
+                    "QueueCapacitiesInfo.java",
+                    "CapacitySchedulerLeafQueueInfo.java",
+                    "CapacitySchedulerQueueInfo.java",
+                    "CapacitySchedulerInfo.java",
+                    "RMWebServices.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.yarn.server.resourcemanager.webapp.dao.QueueCapacityVectorInfo",
+                    "org.apache.hadoop.yarn.server.resourcemanager.webapp.dao.QueueCapacitiesInfo",
+                    "org.apache.hadoop.yarn.server.resourcemanager.webapp.dao.CapacitySchedulerLeafQueueInfo",
+                    "org.apache.hadoop.yarn.server.resourcemanager.webapp.dao.CapacitySchedulerQueueInfo",
+                    "org.apache.hadoop.yarn.server.resourcemanager.webapp.dao.CapacitySchedulerInfo",
+                    "org.apache.hadoop.yarn.server.resourcemanager.webapp.RMWebServices"
+                ],
+                "methods": [
+                    "QueueCapacityVectorInfo.<init>",
+                    "QueueCapacitiesInfo.<init>",
+                    "CapacitySchedulerLeafQueueInfo.populateQueueCapacities",
+                    "CapacitySchedulerQueueInfo.<init>",
+                    "CapacitySchedulerInfo.getQueues",
+                    "RMWebServices.getSchedulerInfo"
+                ]
+            },
+            "possible_fix": "Add a null check in the QueueCapacityVectorInfo constructor to handle cases where the QueueCapacityVector is null. For example:\n\n```java\nif (queueCapacityVector == null) {\n    // Handle the case for unconfigured labels gracefully\n    return;\n}\n```"
+        }
+    },
+    {
+        "filename": "YARN-11639.json",
+        "creation_time": "2024-01-03T12:07:11.000+0000",
+        "bug_report": {
+            "Title": "ConcurrentModificationException and NPE in PriorityUtilizationQueueOrderingPolicy",
+            "Description": "The issue arises when dynamic queue creation is enabled in weight mode, leading to either a NullPointerException (NPE) or a ConcurrentModificationException (CME) in the PriorityUtilizationQueueOrderingPolicy. The NPE occurs during the initialization of PriorityQueueResourcesForSorting, while the CME is observed when iterating over a collection that is modified concurrently. This behavior disrupts resource allocation in the ResourceManager (RM).",
+            "StackTrace": [
+                "java.lang.NullPointerException",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.policy.PriorityUtilizationQueueOrderingPolicy$PriorityQueueResourcesForSorting.<init>(PriorityUtilizationQueueOrderingPolicy.java:225)",
+                "at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:195)",
+                "at java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1654)",
+                "at java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:484)",
+                "at java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:474)",
+                "at java.util.stream.ReduceOps$ReduceOp.evaluateSequential(ReduceOps.java:913)",
+                "at java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)",
+                "at java.util.stream.ReferencePipeline.collect(ReferencePipeline.java:578)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.policy.PriorityUtilizationQueueOrderingPolicy.getAssignmentIterator(PriorityUtilizationQueueOrderingPolicy.java:260)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.ParentQueue.sortAndGetChildrenAllocationIterator(ParentQueue.java:1100)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.ParentQueue.assignContainersToChildQueues(ParentQueue.java:1111)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.ParentQueue.assignContainers(ParentQueue.java:942)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.ParentQueue.assignContainersToChildQueues(ParentQueue.java:1124)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler.allocateOrReserveNewContainers(CapacityScheduler.java:1724)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler.allocateContainerOnSingleNode(CapacityScheduler.java:1659)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler.allocateContainersToNode(CapacityScheduler.java:1816)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler.allocateContainersToNode(CapacityScheduler.java:1562)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler.schedule(CapacityScheduler.java:558)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler$AsyncScheduleThread.run(CapacityScheduler.java:605)"
+            ],
+            "RootCause": "The root cause of the NPE is likely due to an uninitialized or improperly handled resource in the PriorityQueueResourcesForSorting constructor. The CME occurs because the collection being iterated over is modified concurrently while being accessed.",
+            "StepsToReproduce": [
+                "Enable dynamic queue creation in weight mode.",
+                "Trigger the deletion policy that coincides with PriorityQueueResourcesForSorting.",
+                "Observe the logs for NPE or CME exceptions."
+            ],
+            "ExpectedBehavior": "The ResourceManager should successfully allocate resources without throwing exceptions, even when dynamic queues are created and deleted.",
+            "ObservedBehavior": "The ResourceManager fails to allocate resources and throws either a NullPointerException or a ConcurrentModificationException.",
+            "Suggestions": "Consider adding synchronization mechanisms when accessing shared collections to prevent ConcurrentModificationException. Additionally, ensure that all resources are properly initialized before use to avoid NullPointerException.",
+            "problem_location": {
+                "files": [
+                    "PriorityUtilizationQueueOrderingPolicy.java",
+                    "CapacityScheduler.java",
+                    "ParentQueue.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.policy.PriorityUtilizationQueueOrderingPolicy",
+                    "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler",
+                    "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.ParentQueue"
+                ],
+                "methods": [
+                    "PriorityUtilizationQueueOrderingPolicy.getAssignmentIterator",
+                    "CapacityScheduler.allocateContainersToNode",
+                    "ParentQueue.assignContainersToChildQueues"
+                ]
+            },
+            "possible_fix": "Add proper synchronization when modifying the queues in PriorityUtilizationQueueOrderingPolicy. Ensure that all necessary resources are initialized before being passed to the PriorityQueueResourcesForSorting constructor."
+        }
+    },
+    {
+        "filename": "YARN-11684.json",
+        "creation_time": "2024-04-12T10:44:05.000+0000",
+        "bug_report": {
+            "Title": "PriorityQueueComparator violates general contract",
+            "Description": "The issue arises from the PriorityQueueComparator used in the sorting of queues, which violates the general contract of the Comparator interface. Specifically, the properties of the queues being sorted, such as `queue.getAccessibleNodeLabels()` and `queue.getPriority()`, can change during the sorting process due to concurrent modifications from other threads. This leads to an IllegalArgumentException being thrown, indicating that the comparison method does not adhere to its contract.",
+            "StackTrace": [
+                "2024-04-10 12:36:56,420 ERROR org.apache.hadoop.yarn.YarnUncaughtExceptionHandler: Thread Thread[Thread-28,5,main] threw an Exception.",
+                "java.lang.IllegalArgumentException: Comparison method violates its general contract!",
+                "at java.util.TimSort.mergeHi(TimSort.java:899)",
+                "at java.util.TimSort.mergeAt(TimSort.java:516)",
+                "at java.util.TimSort.mergeCollapse(TimSort.java:441)",
+                "at java.util.TimSort.sort(TimSort.java:245)",
+                "at java.util.Arrays.sort(Arrays.java:1512)",
+                "at java.util.stream.SortedOps$SizedRefSortingSink.end(SortedOps.java:348)",
+                "at java.util.stream.Sink$ChainedReference.end(Sink.java:258)",
+                "at java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:483)",
+                "at java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:472)",
+                "at java.util.stream.ReduceOps$ReduceOp.evaluateSequential(ReduceOps.java:708)",
+                "at java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)",
+                "at java.util.stream.ReferencePipeline.collect(ReferencePipeline.java:499)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.policy.PriorityUtilizationQueueOrderingPolicy.getAssignmentIterator(PriorityUtilizationQueueOrderingPolicy.java:260)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.ParentQueue.sortAndGetChildrenAllocationIterator(ParentQueue.java:1100)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.ParentQueue.assignContainersToChildQueues(ParentQueue.java:1111)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.ParentQueue.assignContainers(ParentQueue.java:942)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler.allocateOrReserveNewContainers(CapacityScheduler.java:1719)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler.allocateContainerOnSingleNode(CapacityScheduler.java:1654)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler.allocateContainersToNode(CapacityScheduler.java:1811)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler.allocateContainersToNode(CapacityScheduler.java:1557)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler.schedule(CapacityScheduler.java:539)",
+                "at org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler$AsyncScheduleThread.run(CapacityScheduler.java:591)"
+            ],
+            "RootCause": "The root cause of the issue is that the properties of the queues being sorted can change during the sorting process due to concurrent modifications from other threads. Specifically, the methods `queue.getAccessibleNodeLabels()` and `queue.getPriority()` are not thread-safe, leading to inconsistent comparisons during sorting.",
+            "StepsToReproduce": [
+                "1. Start the YARN resource manager with multiple threads accessing the queue.",
+                "2. Trigger the allocation of containers which invokes the sorting of queues.",
+                "3. Observe the logs for the IllegalArgumentException indicating a violation of the Comparator contract."
+            ],
+            "ExpectedBehavior": "The sorting of queues should complete without throwing exceptions, maintaining a consistent order based on the defined comparator.",
+            "ObservedBehavior": "An IllegalArgumentException is thrown during the sorting process, indicating that the comparison method violates its general contract.",
+            "Suggestions": "To mitigate this issue, ensure that the properties accessed during sorting are immutable or are copied to a local variable before sorting begins. This can be achieved by saving the values of `queue.getAccessibleNodeLabels()` and `queue.getPriority()` when constructing the `PriorityQueueResourcesForSorting` object.",
+            "problem_location": {
+                "files": [
+                    "PriorityUtilizationQueueOrderingPolicy.java",
+                    "ParentQueue.java",
+                    "CapacityScheduler.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.policy.PriorityUtilizationQueueOrderingPolicy",
+                    "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.ParentQueue",
+                    "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.CapacityScheduler"
+                ],
+                "methods": [
+                    "PriorityUtilizationQueueOrderingPolicy.getAssignmentIterator",
+                    "ParentQueue.sortAndGetChildrenAllocationIterator",
+                    "CapacityScheduler.allocateContainersToNode"
+                ]
+            },
+            "possible_fix": "Modify the `getAssignmentIterator` method in `PriorityUtilizationQueueOrderingPolicy` to capture the values of `queue.getAccessibleNodeLabels()` and `queue.getPriority()` into local variables when creating the `PriorityQueueResourcesForSorting` object. This will prevent concurrent modifications from affecting the sorting process."
+        }
+    },
+    {
+        "filename": "YARN-11776.json",
+        "creation_time": "2025-02-25T08:28:56.000+0000",
+        "bug_report": {
+            "Title": "Handle NPE in the RMDelegationTokenIdentifier if localServiceAddress is null",
+            "Description": "In the production environment, jobs submitted with a ResourceManager (RM) delegation token fail after an RM failover due to a NullPointerException (NPE) caused by a null localServiceAddress. This issue arises when the RMDelegationTokenIdentifier attempts to renew tokens without a valid RM client, leading to failures in token renewal processes.",
+            "StackTrace": [
+                "2025-02-24 11:23:21,511 WARN  [DelegationTokenRenewer #400699] security.DelegationTokenRenewer - Unable to add the application to the delegation token renewer.",
+                "java.lang.NullPointerException",
+                "\tat org.apache.hadoop.yarn.security.client.RMDelegationTokenIdentifier$Renewer.getRmClient(RMDelegationTokenIdentifier.java:144)",
+                "\tat org.apache.hadoop.yarn.security.client.RMDelegationTokenIdentifier$Renewer.renew(RMDelegationTokenIdentifier.java:97)",
+                "\tat org.apache.hadoop.security.token.Token.renew(Token.java:500)",
+                "\tat org.apache.hadoop.yarn.server.resourcemanager.security.DelegationTokenRenewer$1.run(DelegationTokenRenewer.java:661)",
+                "\tat org.apache.hadoop.yarn.server.resourcemanager.security.DelegationTokenRenewer$1.run(DelegationTokenRenewer.java:658)",
+                "\tat java.security.AccessController.doPrivileged(Native Method)",
+                "\tat javax.security.auth.Subject.doAs(Subject.java:422)",
+                "\tat org.apache.hadoop.security.UserGroupInformation.doAs(UserGroupInformation.java:1899)",
+                "\tat org.apache.hadoop.yarn.server.resourcemanager.security.DelegationTokenRenewer.renewToken(DelegationTokenRenewer.java:657)",
+                "\tat org.apache.hadoop.yarn.server.resourcemanager.security.DelegationTokenRenewer.handleAppSubmitEvent(DelegationTokenRenewer.java:519)",
+                "\tat org.apache.hadoop.yarn.server.resourcemanager.security.DelegationTokenRenewer.access$1800(DelegationTokenRenewer.java:83)",
+                "\tat org.apache.hadoop.yarn.server.resourcemanager.security.DelegationTokenRenewer$DelegationTokenRenewerRunnable.handleDTRenewerAppSubmitEvent(DelegationTokenRenewer.java:1067)",
+                "\tat org.apache.hadoop.yarn.server.resourcemanager.security.DelegationTokenRenewer$DelegationTokenRenewerRunnable.run(DelegationTokenRenewer.java:1044)",
+                "\tat java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:511)",
+                "\tat java.util.concurrent.FutureTask.run(FutureTask.java:266)",
+                "\tat java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1149)",
+                "\tat java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)",
+                "\tat java.lang.Thread.run(Thread.java:750)"
+            ],
+            "RootCause": "The root cause of the issue is that the localServiceAddress is null, which leads to a NullPointerException when the RMDelegationTokenIdentifier attempts to obtain the RM client for token renewal.",
+            "StepsToReproduce": [
+                "1. Submit a job with a RM delegation token.",
+                "2. Trigger a failover of the ResourceManager.",
+                "3. Observe the logs for NullPointerException related to RMDelegationTokenIdentifier."
+            ],
+            "ExpectedBehavior": "The system should successfully renew the RM delegation token without throwing a NullPointerException, even after a ResourceManager failover.",
+            "ObservedBehavior": "The system throws a NullPointerException when attempting to renew the RM delegation token after a ResourceManager failover, causing job failures.",
+            "Suggestions": "Implement a null check for the localServiceAddress in the RMDelegationTokenIdentifier class to prevent the NullPointerException.",
+            "problem_location": {
+                "files": [
+                    "DelegationTokenRenewer.java",
+                    "RMDelegationTokenIdentifier.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.yarn.server.resourcemanager.security.DelegationTokenRenewer",
+                    "org.apache.hadoop.yarn.security.client.RMDelegationTokenIdentifier"
+                ],
+                "methods": [
+                    "DelegationTokenRenewer.renewToken",
+                    "RMDelegationTokenIdentifier$Renewer.getRmClient"
+                ]
+            },
+            "possible_fix": "Add a null check for localServiceAddress in the getRmClient method of RMDelegationTokenIdentifier. For example:\n\nprotected RMClient getRmClient() {\n    if (localServiceAddress == null) {\n        LOG.error(\"localServiceAddress is null, cannot get RM client.\");\n        return null;\n    }\n    // existing logic to get RM client\n}"
+        }
+    },
+    {
+        "filename": "YARN-11801.json",
+        "creation_time": "2025-03-24T08:54:53.988+0000",
+        "bug_report": {
+            "Title": "NPE in FifoCandidatesSelector.selectCandidates when preempting resources for an auto-created queue without child queues",
+            "Description": "A NullPointerException (NPE) occurs in the FifoCandidatesSelector.selectCandidates method when the ProportionalCapacityPreemptionPolicy is enabled and an auto-created queue exists without any child queues. The issue arises because the method attempts to access the leafQueue of a queue that does not exist, leading to a null reference.",
+            "StackTrace": [
+                "2025-03-24 08:36:12,593 ERROR monitor.SchedulingMonitor: Exception raised while executing preemption checker, skip this run..., exception=",
+                "java.lang.NullPointerException",
+                "    at org.apache.hadoop.yarn.server.resourcemanager.monitor.capacity.FifoCandidatesSelector.selectCandidates(FifoCandidatesSelector.java:104)",
+                "    at org.apache.hadoop.yarn.server.resourcemanager.monitor.capacity.ProportionalCapacityPreemptionPolicy.containerBasedPreemptOrKill(ProportionalCapacityPreemptionPolicy.java:515)",
+                "    at org.apache.hadoop.yarn.server.resourcemanager.monitor.capacity.ProportionalCapacityPreemptionPolicy.editSchedule(ProportionalCapacityPreemptionPolicy.java:344)",
+                "    at org.apache.hadoop.yarn.server.resourcemanager.monitor.SchedulingMonitor.invokePolicy(SchedulingMonitor.java:100)",
+                "    at org.apache.hadoop.yarn.server.resourcemanager.monitor.SchedulingMonitor$PolicyInvoker.run(SchedulingMonitor.java:112)",
+                "    at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:511)",
+                "    at java.util.concurrent.FutureTask.runAndReset(FutureTask.java:308)",
+                "    at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.access$301(ScheduledThreadPoolExecutor.java:180)",
+                "    at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:294)",
+                "    at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1149)",
+                "    at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)",
+                "    at java.lang.Thread.run(Thread.java:748)"
+            ],
+            "RootCause": "The root cause of the NPE is that the method FifoCandidatesSelector.selectCandidates is trying to access the leafQueue of a queue that does not exist (i.e., a parent queue without child queues). This results in a null reference when attempting to access leafQueue.",
+            "StepsToReproduce": [
+                "1. Enable the ProportionalCapacityPreemptionPolicy in the YARN SchedulingMonitor.",
+                "2. Configure an auto-created queue without any child queues.",
+                "3. Trigger the preemption process."
+            ],
+            "ExpectedBehavior": "The system should handle the case where a parent queue has no child queues gracefully, without throwing a NullPointerException.",
+            "ObservedBehavior": "The system throws a NullPointerException when attempting to select candidates for preemption from a parent queue that has no child queues.",
+            "Suggestions": "Implement a check in the FifoCandidatesSelector.selectCandidates method to ensure that the leafQueue is not null before attempting to access it. If it is null, skip the queue or handle it appropriately.",
+            "problem_location": {
+                "files": [
+                    "FifoCandidatesSelector.java",
+                    "ProportionalCapacityPreemptionPolicy.java",
+                    "SchedulingMonitor.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.yarn.server.resourcemanager.monitor.capacity.FifoCandidatesSelector",
+                    "org.apache.hadoop.yarn.server.resourcemanager.monitor.capacity.ProportionalCapacityPreemptionPolicy",
+                    "org.apache.hadoop.yarn.server.resourcemanager.monitor.SchedulingMonitor"
+                ],
+                "methods": [
+                    "FifoCandidatesSelector.selectCandidates",
+                    "ProportionalCapacityPreemptionPolicy.containerBasedPreemptOrKill",
+                    "ProportionalCapacityPreemptionPolicy.editSchedule",
+                    "SchedulingMonitor.invokePolicy"
+                ]
+            },
+            "possible_fix": "Add a null check for the leafQueue in the selectCandidates method:\n\n```java\nAbstractLeafQueue leafQueue = preemptionContext.getQueueByPartition(queueName, RMNodeLabelsManager.NO_LABEL).leafQueue;\nif (leafQueue == null) {\n    LOG.warn(\"Leaf queue is null for queue: \" + queueName);\n    continue;\n}\n```"
+        }
+    }
+]

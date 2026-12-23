@@ -1,0 +1,18 @@
+{
+    "AMQ-9430.json": [
+        "org.apache.activemq.plugin.RuntimeConfigurationBroker"
+    ],
+    "AMQ-9473.json": [
+        "org.apache.activemq.jms.pool.IntrospectionSupport",
+        "org.apache.activemq.util.IntrospectionSupport"
+    ],
+    "AMQ-9481.json": [
+        "org.apache.activemq.web.async.AsyncServletRequest"
+    ],
+    "AMQ-9504.json": [
+        "org.apache.activemq.store.kahadb.MultiKahaDBPersistenceAdapter"
+    ],
+    "AMQ-9780.json": [
+        "org.apache.activemq.store.kahadb.MessageDatabase"
+    ]
+}

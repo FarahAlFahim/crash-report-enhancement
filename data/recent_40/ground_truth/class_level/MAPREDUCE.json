@@ -1,0 +1,6 @@
+{
+    "MAPREDUCE-7506.json": [
+        "org.apache.hadoop.mapreduce.v2.hs.HistoryClientService",
+        "org.apache.hadoop.mapreduce.v2.hs.webapp.HsWebApp"
+    ]
+}

@@ -1,0 +1,23 @@
+{
+    "HADOOP-18922.json": [
+        "hadoop-common-project.hadoop-common.src.main.java.org.apache.hadoop.security.token.delegation.ZKDelegationTokenSecretManager.startThreads"
+    ],
+    "HADOOP-19010.json": [
+        "hadoop-common-project.hadoop-common.src.main.java.org.apache.hadoop.security.alias.CredentialShell.execute"
+    ],
+    "HADOOP-19061.json": [
+        "hadoop-common-project.hadoop-common.src.main.java.org.apache.hadoop.ipc.Client.run",
+        "hadoop-common-project.hadoop-common.src.main.java.org.apache.hadoop.ipc.Client.sendPing"
+    ],
+    "HADOOP-19290.json": [
+        "hadoop-common-project.hadoop-common.src.main.java.org.apache.hadoop.fs.ChecksumFileSystem.createNonRecursive",
+        "hadoop-common-project.hadoop-common.src.main.java.org.apache.hadoop.fs.ChecksumFileSystem.run",
+        "hadoop-common-project.hadoop-common.src.main.java.org.apache.hadoop.fs.ChecksumFileSystem.FsOperation.run"
+    ],
+    "HADOOP-19339.json": [
+        "hadoop-common-project.hadoop-common.src.main.java.org.apache.hadoop.io.compress.BlockCompressorStream.BlockCompressorStream"
+    ],
+    "HADOOP-19488.json": [
+        "hadoop-common-project.hadoop-common.src.main.java.org.apache.hadoop.util.RunJar.run"
+    ]
+}

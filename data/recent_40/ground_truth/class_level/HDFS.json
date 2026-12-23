@@ -1,0 +1,31 @@
+{
+    "HDFS-17298.json": [
+        "org.apache.hadoop.hdfs.server.datanode.BlockSender",
+        "org.apache.hadoop.hdfs.server.datanode.DataNode"
+    ],
+    "HDFS-17299.json": [
+        "org.apache.hadoop.hdfs.DataStreamer",
+        "org.apache.hadoop.hdfs.StripedDataStreamer",
+        "org.apache.hadoop.hdfs.server.datanode.BlockReceiver",
+        "org.apache.hadoop.hdfs.server.datanode.fsdataset.FsDatasetSpi",
+        "org.apache.hadoop.hdfs.server.datanode.fsdataset.impl.FsDatasetImpl"
+    ],
+    "HDFS-17354.json": [
+        "org.apache.hadoop.hdfs.server.federation.router.RouterRpcServer"
+    ],
+    "HDFS-17455.json": [
+        "org.apache.hadoop.hdfs.DFSClientFaultInjector",
+        "org.apache.hadoop.hdfs.DFSInputStream"
+    ],
+    "HDFS-17488.json": [
+        "org.apache.hadoop.hdfs.server.datanode.BPOfferService",
+        "org.apache.hadoop.hdfs.server.datanode.DataNode",
+        "org.apache.hadoop.hdfs.server.datanode.DataNodeFaultInjector",
+        "org.apache.hadoop.hdfs.server.datanode.DirectoryScanner",
+        "org.apache.hadoop.hdfs.server.datanode.fsdataset.impl.FsDatasetImpl",
+        "org.apache.hadoop.hdfs.server.datanode.metrics.DataNodeMetrics"
+    ],
+    "HDFS-17824.json": [
+        "org.apache.hadoop.hdfs.server.datanode.DirectoryScanner"
+    ]
+}

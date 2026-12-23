@@ -1,0 +1,234 @@
+[
+    {
+        "filename": "HADOOP-18922.json",
+        "creation_time": "2023-10-05T16:15:44.000+0000",
+        "bug_report": {
+            "Title": "Race condition in ZKDelegationTokenSecretManager creating znode",
+            "Description": "The ZKDelegationTokenSecretManager encounters a race condition when multiple nodes attempt to create the same znode simultaneously. The existing logic checks for the existence of the znode before attempting to create it, but this does not prevent a race condition where multiple nodes may try to create the znode at the same time. The issue persists despite previous attempts to resolve it (HADOOP-18452). A more robust solution would involve handling the KeeperException.NodeExistsException to gracefully manage the scenario where the znode already exists.",
+            "StackTrace": [
+                "java.lang.RuntimeException: Could not start class org.apache.hadoop.security.token.delegation.web.DelegationTokenManager$ZKSecretManager: java.io.IOException: Could not create namespace",
+                "at org.apache.hadoop.security.token.delegation.web.DelegationTokenManager.init(DelegationTokenManager.java:149)",
+                "Caused by: java.io.IOException: Could not create namespace",
+                "at org.apache.hadoop.security.token.delegation.ZKDelegationTokenSecretManager.startThreads(ZKDelegationTokenSecretManager.java:275)",
+                "Caused by: org.apache.zookeeper.KeeperException$NodeExistsException: KeeperErrorCode = NodeExists for /solr/security/zkdtsm/ZKDTSMRoot",
+                "at org.apache.zookeeper.ZooKeeper.create(ZooKeeper.java:1450)"
+            ],
+            "RootCause": "The root cause of the issue is a race condition in the ZKDelegationTokenSecretManager where multiple nodes attempt to create the same znode concurrently, leading to a NodeExistsException when the znode is already created by another node.",
+            "StepsToReproduce": [
+                "Start multiple instances of the application that uses ZKDelegationTokenSecretManager simultaneously.",
+                "Observe the logs for errors related to znode creation."
+            ],
+            "ExpectedBehavior": "The system should handle concurrent attempts to create the same znode without throwing an exception, allowing the application to start successfully.",
+            "ObservedBehavior": "The application fails to start due to a NodeExistsException when multiple nodes attempt to create the same znode at the same time.",
+            "Suggestions": "Implement a check to catch the NodeExistsException when attempting to create the znode. If the exception is caught, the application should proceed without failing.",
+            "problem_location": {
+                "files": [
+                    "hadoop-common-project/hadoop-common/src/main/java/org/apache/hadoop/security/token/delegation/ZKDelegationTokenSecretManager.java",
+                    "hadoop-common-project/hadoop-common/src/main/java/org/apache/hadoop/security/token/delegation/web/DelegationTokenManager.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.security.token.delegation.ZKDelegationTokenSecretManager",
+                    "org.apache.hadoop.security.token.delegation.web.DelegationTokenManager"
+                ],
+                "methods": [
+                    "ZKDelegationTokenSecretManager.startThreads",
+                    "DelegationTokenManager.init"
+                ]
+            },
+            "possible_fix": "In the startThreads method of ZKDelegationTokenSecretManager, modify the znode creation logic to catch the NodeExistsException and handle it gracefully. For example:\n\ntry {\n    createPersistentNode(ZK_DTSM_MASTER_KEY_ROOT);\n} catch (KeeperException.NodeExistsException e) {\n    // Log the exception and continue, as the node already exists.\n    LOG.info(\"Znode already exists: {}\", ZK_DTSM_MASTER_KEY_ROOT);\n} catch (Exception e) {\n    throw new RuntimeException(\"Could not create ZK paths\", e);\n}"
+        }
+    },
+    {
+        "filename": "HADOOP-19010.json",
+        "creation_time": "2023-12-13T05:38:00.000+0000",
+        "bug_report": {
+            "Title": "NullPointerException in Hadoop Credential Check CLI Command",
+            "Description": "The Hadoop Credential Check command throws a NullPointerException when attempting to check for an alias that does not exist in the specified credential provider. This occurs specifically when the command is executed without a valid alias, leading to an unhandled null reference in the code responsible for executing the command.",
+            "StackTrace": [
+                "java.lang.NullPointerException",
+                "at org.apache.hadoop.security.alias.CredentialShell$CheckCommand.execute(CredentialShell.java:369)",
+                "at org.apache.hadoop.tools.CommandShell.run(CommandShell.java:73)",
+                "at org.apache.hadoop.util.ToolRunner.run(ToolRunner.java:82)",
+                "at org.apache.hadoop.security.alias.CredentialShell.main(CredentialShell.java:529)"
+            ],
+            "RootCause": "The NullPointerException is caused by the CheckCommand.execute method attempting to access an alias that does not exist, resulting in a null reference.",
+            "StepsToReproduce": [
+                "Run the command: hadoop credential check \"fs.gs.proxy.username\" -provider \"jceks://file/usr/lib/hive/conf/hive.jceks\"",
+                "When prompted for the alias password, provide any input.",
+                "Observe the NullPointerException in the output."
+            ],
+            "ExpectedBehavior": "The command should handle the case where the alias does not exist gracefully, providing a user-friendly error message instead of throwing a NullPointerException.",
+            "ObservedBehavior": "The command throws a NullPointerException when the alias is not found, causing the application to crash.",
+            "Suggestions": "Implement a check in the CheckCommand.execute method to verify if the alias exists before attempting to access it. If the alias is not found, return a meaningful error message to the user.",
+            "problem_location": {
+                "files": [
+                    "CredentialShell.java",
+                    "CommandShell.java",
+                    "ToolRunner.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.security.alias.CredentialShell",
+                    "org.apache.hadoop.tools.CommandShell",
+                    "org.apache.hadoop.util.ToolRunner"
+                ],
+                "methods": [
+                    "CredentialShell$CheckCommand.execute",
+                    "CommandShell.run",
+                    "ToolRunner.run"
+                ]
+            },
+            "possible_fix": "In the execute method of CredentialShell$CheckCommand, add a check for the existence of the alias before accessing it. For example:\n\nif (alias == null) {\n    throw new IllegalArgumentException(\"Alias not found: \" + aliasName);\n}\n\nThis will prevent the NullPointerException and provide a clearer error message."
+        }
+    },
+    {
+        "filename": "HADOOP-19061.json",
+        "creation_time": "2024-02-01T20:54:58.000+0000",
+        "bug_report": {
+            "Title": "Capture exception in rpcRequestSender.start() in IPC.Connection.run()",
+            "Description": "The issue arises when the rpcRequestThread fails to start due to an OutOfMemoryError (OOM), which causes the Connection thread to crash without removing itself from the connections pool. This results in subsequent calls to getConnection(remoteid) returning a faulty connection object, leading to hanging RPC requests since neither the Connection nor the rpcRequestSender thread is operational. The proposed fix involves wrapping the rpcRequestThread.start() call in a try-catch block to handle OOM exceptions gracefully and ensure proper cleanup.",
+            "StackTrace": [
+                "Exception in thread \"IPC Client (1664093259) connection to nn01.grid.linkedin.com/IP-Address:portNum from kafkaetl\" java.lang.OutOfMemoryError: unable to create new native thread",
+                "at java.lang.Thread.start0(Native Method)",
+                "at java.lang.Thread.start(Thread.java:717)",
+                "at org.apache.hadoop.ipc.Client$Connection.run(Client.java:1034)"
+            ],
+            "RootCause": "The root cause of the issue is the failure of the rpcRequestThread to start due to an OutOfMemoryError, which leads to a crash of the Connection thread without proper cleanup of the connection pool.",
+            "StepsToReproduce": [
+                "1. Start the application with limited memory resources.",
+                "2. Attempt to establish multiple RPC connections that exceed the available memory.",
+                "3. Observe the logs for OutOfMemoryError and hanging RPC requests."
+            ],
+            "ExpectedBehavior": "The rpcRequestThread should start successfully, and if it fails due to OOM, the Connection thread should handle the exception gracefully and clean up the connection pool.",
+            "ObservedBehavior": "The application crashes with an OutOfMemoryError, leaving the connection pool in an inconsistent state and causing subsequent RPC requests to hang indefinitely.",
+            "Suggestions": "Implement a try-catch block around the rpcRequestThread.start() method to catch OutOfMemoryError and perform necessary cleanup actions to remove the faulty connection from the pool.",
+            "problem_location": {
+                "files": [
+                    "Client.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.ipc.Client"
+                ],
+                "methods": [
+                    "Connection.run"
+                ]
+            },
+            "possible_fix": "Wrap the rpcRequestThread.start() call in a try-catch block to handle OutOfMemoryError. If an exception occurs, log the error and invoke a cleanup method to remove the connection from the pool."
+        }
+    },
+    {
+        "filename": "HADOOP-19290.json",
+        "creation_time": "2024-09-27T08:25:17.000+0000",
+        "bug_report": {
+            "Title": "Operating on / in ChecksumFileSystem throws NPE",
+            "Description": "A NullPointerException (NPE) occurs when attempting to operate on the root directory '/' using the ChecksumFileSystem. The issue arises specifically when the getChecksumFile method is called with a Path object that has a null parent, leading to the NPE during the instantiation of the Path object.",
+            "StackTrace": [
+                "java.lang.NullPointerException",
+                "at org.apache.hadoop.fs.Path.<init>(Path.java:151)",
+                "at org.apache.hadoop.fs.Path.<init>(Path.java:130)",
+                "at org.apache.hadoop.fs.ChecksumFileSystem.getChecksumFile(ChecksumFileSystem.java:121)",
+                "at org.apache.hadoop.fs.ChecksumFileSystem$FsOperation.run(ChecksumFileSystem.java:774)",
+                "at org.apache.hadoop.fs.ChecksumFileSystem.setReplication(ChecksumFileSystem.java:884)"
+            ],
+            "RootCause": "The root cause of the NPE is that the Path object passed to getChecksumFile has a null parent directory, which occurs when the root path '/' is used.",
+            "StepsToReproduce": [
+                "1. Initialize a ChecksumFileSystem instance.",
+                "2. Attempt to set replication on the root path '/' using the setReplication method."
+            ],
+            "ExpectedBehavior": "The system should handle the root path correctly without throwing a NullPointerException, allowing operations like setReplication to succeed.",
+            "ObservedBehavior": "The system throws a NullPointerException when attempting to operate on the root path '/' in ChecksumFileSystem.",
+            "Suggestions": "Implement a check in the getChecksumFile method to handle cases where the parent of the Path is null, particularly for the root path.",
+            "problem_location": {
+                "files": [
+                    "hadoop-common-project/hadoop-common/src/main/java/org/apache/hadoop/fs/ChecksumFileSystem.java",
+                    "hadoop-common-project/hadoop-common/src/main/java/org/apache/hadoop/fs/Path.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.fs.ChecksumFileSystem",
+                    "org.apache.hadoop.fs.Path"
+                ],
+                "methods": [
+                    "ChecksumFileSystem.getChecksumFile",
+                    "ChecksumFileSystem.setReplication"
+                ]
+            },
+            "possible_fix": "In the getChecksumFile method, add a check for null parent: \n\npublic Path getChecksumFile(Path file) {\n    if (file.getParent() == null) {\n        // Handle the root path case appropriately, e.g., return a default checksum path or throw an exception.\n        return new Path(\"/default/checksum/path\" + file.getName() + \".crc\");\n    }\n    return new Path(file.getParent(), \".\" + file.getName() + \".crc\");\n}"
+        }
+    },
+    {
+        "filename": "HADOOP-19339.json",
+        "creation_time": "2024-11-18T01:53:50.000+0000",
+        "bug_report": {
+            "Title": "OutofBounds Exception due to assumption about buffer size in BlockCompressorStream",
+            "Description": "An ArrayIndexOutOfBoundsException occurs when the buffer size for Snappy compression is set to a value less than the compression overhead. Specifically, when io.compression.codec.snappy.buffersize is set to 7, the compression overhead is 33, leading to a negative MAX_INPUT_SIZE (-26). This results in an attempt to access an invalid index in the underlying buffer during compression, causing the exception.",
+            "StackTrace": [
+                "java.lang.ArrayIndexOutOfBoundsException",
+                "at org.apache.hadoop.io.compress.snappy.SnappyCompressor.setInput(SnappyCompressor.java:86)",
+                "at org.apache.hadoop.io.compress.BlockCompressorStream.write(BlockCompressorStream.java:112)"
+            ],
+            "RootCause": "The root cause of the issue is the assumption in BlockCompressorStream that the buffer size will always be greater than the compression overhead. When this assumption is violated, it leads to a negative MAX_INPUT_SIZE, which causes an ArrayIndexOutOfBoundsException when the compressor tries to access the buffer.",
+            "StepsToReproduce": [
+                "Set io.compression.codec.snappy.buffersize to 7",
+                "Run test: org.apache.hadoop.io.compress.TestCodec#testSnappyMapFile"
+            ],
+            "ExpectedBehavior": "The system should handle buffer sizes appropriately without throwing exceptions, even when the buffer size is less than the compression overhead.",
+            "ObservedBehavior": "An ArrayIndexOutOfBoundsException is thrown when attempting to compress data with a buffer size of 7.",
+            "Suggestions": "Implement a check in the BlockCompressorStream constructor to ensure that the buffer size is always greater than the compression overhead. If not, throw an IllegalArgumentException or adjust the buffer size accordingly.",
+            "problem_location": {
+                "files": [
+                    "hadoop-common-project/hadoop-common/src/main/java/org/apache/hadoop/io/compress/BlockCompressorStream.java",
+                    "hadoop-common-project/hadoop-common/src/main/java/org/apache/hadoop/io/compress/snappy/SnappyCompressor.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.io.compress.BlockCompressorStream",
+                    "org.apache.hadoop.io.compress.snappy.SnappyCompressor"
+                ],
+                "methods": [
+                    "BlockCompressorStream.write",
+                    "SnappyCompressor.setInput"
+                ]
+            },
+            "possible_fix": "In the BlockCompressorStream constructor, add a validation check: \n\nif (bufferSize <= compressionOverhead) {\n    throw new IllegalArgumentException(\"Buffer size must be greater than compression overhead.\");\n}\n\nThis will prevent the creation of a BlockCompressorStream with invalid parameters."
+        }
+    },
+    {
+        "filename": "HADOOP-19488.json",
+        "creation_time": "2025-03-09T15:58:25.127+0000",
+        "bug_report": {
+            "Title": "RunJar throws UnsupportedOperationException on Windows",
+            "Description": "When executing the command 'hadoop jar' on a Windows environment, an UnsupportedOperationException is thrown due to the attempt to set POSIX file permissions, which are not supported on Windows file systems. This issue arises specifically when the RunJar class tries to create a temporary directory with POSIX attributes, leading to the exception being thrown.",
+            "StackTrace": [
+                "Exception in thread \"main\" java.lang.UnsupportedOperationException: 'posix:permissions' not supported as initial attribute",
+                "at java.base/sun.nio.fs.WindowsSecurityDescriptor.fromAttribute(WindowsSecurityDescriptor.java:358)",
+                "at java.base/sun.nio.fs.WindowsFileSystemProvider.createDirectory(WindowsFileSystemProvider.java:497)",
+                "at java.base/java.nio.file.Files.createDirectory(Files.java:690)",
+                "at java.base/java.nio.file.TempFileHelper.create(TempFileHelper.java:135)",
+                "at java.base/java.nio.file.TempFileHelper.createTempDirectory(TempFileHelper.java:172)",
+                "at java.base/java.nio.file.Files.createTempDirectory(Files.java:966)",
+                "at org.apache.hadoop.util.RunJar.run(RunJar.java:296)",
+                "at org.apache.hadoop.util.RunJar.main(RunJar.java:245)"
+            ],
+            "RootCause": "The root cause of the issue is the attempt to create a directory with POSIX permissions on a Windows file system, which does not support such attributes.",
+            "StepsToReproduce": [
+                "1. Open a command prompt on a Windows machine.",
+                "2. Execute the command 'hadoop jar <any_jar_file>' where <any_jar_file> is a valid JAR file.",
+                "3. Observe the exception thrown."
+            ],
+            "ExpectedBehavior": "The command 'hadoop jar' should execute successfully without throwing any exceptions.",
+            "ObservedBehavior": "An UnsupportedOperationException is thrown indicating that POSIX permissions are not supported.",
+            "Suggestions": "Modify the RunJar implementation to avoid setting POSIX permissions when running on Windows. This could involve checking the operating system type before attempting to set such attributes.",
+            "problem_location": {
+                "files": [
+                    "hadoop-common-project/hadoop-common/src/main/java/org/apache/hadoop/util/RunJar.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.util.RunJar"
+                ],
+                "methods": [
+                    "RunJar.run",
+                    "RunJar.main"
+                ]
+            },
+            "possible_fix": "In the RunJar class, before creating a temporary directory, check the operating system type. If it is Windows, skip setting POSIX permissions. Example code change:\n\nif (!System.getProperty(\"os.name\").toLowerCase().contains(\"win\")) {\n    // Set POSIX permissions\n}"
+        }
+    }
+]

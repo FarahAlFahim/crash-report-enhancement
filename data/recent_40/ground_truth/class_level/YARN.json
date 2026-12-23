@@ -1,0 +1,21 @@
+{
+    "YARN-11584.json": [
+        "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.QueuePath"
+    ],
+    "YARN-11608.json": [
+        "org.apache.hadoop.yarn.server.resourcemanager.webapp.dao.QueueCapacitiesInfo"
+    ],
+    "YARN-11639.json": [
+        "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.policy.PriorityUtilizationQueueOrderingPolicy"
+    ],
+    "YARN-11684.json": [
+        "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.policy.PriorityUtilizationQueueOrderingPolicy"
+    ],
+    "YARN-11776.json": [
+        "org.apache.hadoop.yarn.security.client.RMDelegationTokenIdentifier"
+    ],
+    "YARN-11801.json": [
+        "org.apache.hadoop.yarn.server.resourcemanager.monitor.capacity.ProportionalCapacityPreemptionPolicy",
+        "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.AbstractParentQueue"
+    ]
+}

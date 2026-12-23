@@ -1,0 +1,52 @@
+{
+    "HIVE-27775.json": [
+        "ql.src.java.org.apache.hadoop.hive.ql.metadata.SessionHiveMetaStoreClient.generateJDOFilter",
+        "ql.src.java.org.apache.hadoop.hive.ql.parse.BaseSemanticAnalyzer.normalizeDateCol",
+        "standalone-metastore.metastore-common.src.main.java.org.apache.hadoop.hive.metastore.utils.MetaStoreUtils.convertStringToDate",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.DatabaseProduct.toDate",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.MetaStoreDirectSql.fromClass",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.MetaStoreDirectSql.visit",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.ObjectStore.makeQueryFilterString",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.parser.ExpressionTree.accept",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.parser.ExpressionTree.addLeafNode",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.parser.ExpressionTree.canJdoUseStringsWithIntegral",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.parser.ExpressionTree.generateJDOFilter",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.parser.ExpressionTree.generateJDOFilterGeneral",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.parser.ExpressionTree.getJdoFilterPushdownParam",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.parser.ExpressionTree.toString",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.parser.PartFilterVisitor.visitIntegerLiteral",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.DatabaseProduct.toTimestamp",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.parser.ExpressionTree.generateJDOFilterFragment",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.parser.ExpressionTree.generateJDOFilterOverPartitions",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.parser.ExpressionTree.getPartColIndexForFilter",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.parser.PartFilterVisitor.visitDateLiteral",
+        "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.parser.PartFilterVisitor.visitTimestampLiteral"
+    ],
+    "HIVE-27777.json": [
+        "ql.src.java.org.apache.hadoop.hive.ql.parse.SemanticAnalyzer.genCommonGroupByPlanReduceSinkOperator",
+        "ql.src.java.org.apache.hadoop.hive.ql.plan.ExprNodeConstantDesc.isSame",
+        "ql.src.java.org.apache.hadoop.hive.ql.plan.ExprNodeConstantDesc.isFoldedFromCol"
+    ],
+    "HIVE-27788.json": [
+        "ql.src.java.org.apache.hadoop.hive.ql.optimizer.ConvertJoinMapJoin.checkConvertJoinSMBJoin",
+        "ql.src.java.org.apache.hadoop.hive.ql.exec.OperatorUtils.findOperatorsUpstreamJoinAccounted",
+        "ql.src.java.org.apache.hadoop.hive.ql.exec.OperatorUtils.hasMoreOperatorsThan"
+    ],
+    "HIVE-27805.json": [
+        "service.src.java.org.apache.hive.service.cli.session.SessionManager.createSession",
+        "service.src.java.org.apache.hive.service.cli.session.SessionManager.getOriginClientIpAddress",
+        "service.src.java.org.apache.hive.service.cli.session.SessionManager.decrementConnections"
+    ],
+    "HIVE-27847.json": [
+        "ql.src.java.org.apache.hadoop.hive.ql.udf.generic.GenericUDFTimestamp.initialize"
+    ],
+    "HIVE-27943.json": [
+        "ql.src.java.org.apache.hadoop.hive.ql.exec.vector.mapjoin.optimized.VectorMapJoinOptimizedCreateHashTable.createHashTable"
+    ],
+    "HIVE-27951.json": [
+        "hcatalog.core.src.main.java.org.apache.hive.hcatalog.mapreduce.FileOutputCommitterContainer.moveTaskOutputs",
+        "hcatalog.core.src.main.java.org.apache.hive.hcatalog.mapreduce.FileOutputCommitterContainer.updateTableSchema",
+        "hcatalog.core.src.main.java.org.apache.hive.hcatalog.mapreduce.FileOutputCommitterContainer.call",
+        "hcatalog.core.src.main.java.org.apache.hive.hcatalog.mapreduce.FileOutputCommitterContainer.moveFile"
+    ]
+}

@@ -15,6 +15,9 @@ At a high level, the workflow is:
 ### `data/`
 Inputs and intermediate artifacts used by the pipeline.
 
+**Recent cohort**
+- `data/recent_40/` — a separate, non-overlapping cohort of 40 reports used for the recent/after-cutoff evaluation. It follows the same input and ground-truth layout as the original data; Direct-LLM and Agentic-LLM reports are stored under `run_1/`, `run_2/`, and `run_3/`. Candidate-repair artifacts are not included for this cohort.
+
 **Bug reports and stack traces**
 - `data/developer_written_bug_reports/` — developer-written bug reports (per project) in JSON.
 - `data/stack_traces/` — stack traces (per project) in JSON.

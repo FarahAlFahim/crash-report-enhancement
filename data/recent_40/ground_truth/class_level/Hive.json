@@ -1,0 +1,32 @@
+{
+    "HIVE-27775.json": [
+        "org.apache.hadoop.hive.metastore.DatabaseProduct",
+        "org.apache.hadoop.hive.metastore.MetaStoreDirectSql",
+        "org.apache.hadoop.hive.metastore.ObjectStore",
+        "org.apache.hadoop.hive.metastore.parser.ExpressionTree",
+        "org.apache.hadoop.hive.metastore.parser.PartFilterVisitor",
+        "org.apache.hadoop.hive.metastore.utils.MetaStoreUtils",
+        "org.apache.hadoop.hive.ql.metadata.SessionHiveMetaStoreClient",
+        "org.apache.hadoop.hive.ql.parse.BaseSemanticAnalyzer"
+    ],
+    "HIVE-27777.json": [
+        "org.apache.hadoop.hive.ql.parse.SemanticAnalyzer",
+        "org.apache.hadoop.hive.ql.plan.ExprNodeConstantDesc"
+    ],
+    "HIVE-27788.json": [
+        "org.apache.hadoop.hive.ql.exec.OperatorUtils",
+        "org.apache.hadoop.hive.ql.optimizer.ConvertJoinMapJoin"
+    ],
+    "HIVE-27805.json": [
+        "org.apache.hive.service.cli.session.SessionManager"
+    ],
+    "HIVE-27847.json": [
+        "org.apache.hadoop.hive.ql.udf.generic.GenericUDFTimestamp"
+    ],
+    "HIVE-27943.json": [
+        "org.apache.hadoop.hive.ql.exec.vector.mapjoin.optimized.VectorMapJoinOptimizedCreateHashTable"
+    ],
+    "HIVE-27951.json": [
+        "org.apache.hive.hcatalog.mapreduce.FileOutputCommitterContainer"
+    ]
+}

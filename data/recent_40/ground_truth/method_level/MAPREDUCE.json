@@ -1,0 +1,6 @@
+{
+    "MAPREDUCE-7506.json": [
+        "hadoop-mapreduce-project.hadoop-mapreduce-client.hadoop-mapreduce-client-hs.src.main.java.org.apache.hadoop.mapreduce.v2.hs.HistoryClientService.initializeWebApp",
+        "hadoop-mapreduce-project.hadoop-mapreduce-client.hadoop-mapreduce-client-hs.src.main.java.org.apache.hadoop.mapreduce.v2.hs.webapp.HsWebApp.setup"
+    ]
+}

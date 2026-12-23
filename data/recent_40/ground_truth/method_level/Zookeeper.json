@@ -1,0 +1,26 @@
+{
+    "ZOOKEEPER-4787.json": [
+        "zookeeper-server.src.main.java.org.apache.zookeeper.server.quorum.FastLeaderElection.run",
+        "zookeeper-server.src.main.java.org.apache.zookeeper.server.quorum.QuorumCnxManager.startConnection"
+    ],
+    "ZOOKEEPER-4843.json": [
+        "zookeeper-jute.src.main.java.org.apache.jute.BinaryInputArchive.BinaryInputArchive",
+        "zookeeper-jute.src.main.java.org.apache.jute.BinaryInputArchive.endMap",
+        "zookeeper-jute.src.main.java.org.apache.jute.BinaryInputArchive.checkLength"
+    ],
+    "ZOOKEEPER-4940.json": [
+        "zookeeper-server.src.main.java.org.apache.zookeeper.common.ClientX509Util.createNettySslContextForClient",
+        "zookeeper-server.src.main.java.org.apache.zookeeper.common.ClientX509Util.createNettySslContextForServer"
+    ],
+    "ZOOKEEPER-4972.json": [
+        "zookeeper-metrics-providers.zookeeper-prometheus-metrics.src.main.java.org.apache.zookeeper.metrics.prometheus.PrometheusMetricsProvider.start",
+        "zookeeper-metrics-providers.zookeeper-prometheus-metrics.src.main.java.org.apache.zookeeper.metrics.prometheus.PrometheusMetricsProvider.configure"
+    ],
+    "ZOOKEEPER-5012.json": [
+        "zookeeper-server.src.main.java.org.apache.zookeeper.server.quorum.QuorumPeer.shutdown"
+    ],
+    "ZOOKEEPER-5045.json": [
+        "zookeeper-server.src.main.java.org.apache.zookeeper.common.X509Util.createSSLContextAndOptionsFromConfig",
+        "zookeeper-server.src.main.java.org.apache.zookeeper.common.X509Util.defaultTlsProtocol"
+    ]
+}

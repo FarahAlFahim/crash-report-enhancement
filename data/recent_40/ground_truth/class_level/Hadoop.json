@@ -1,0 +1,20 @@
+{
+    "HADOOP-18922.json": [
+        "org.apache.hadoop.security.token.delegation.ZKDelegationTokenSecretManager"
+    ],
+    "HADOOP-19010.json": [
+        "org.apache.hadoop.security.alias.CredentialShell"
+    ],
+    "HADOOP-19061.json": [
+        "org.apache.hadoop.ipc.Client"
+    ],
+    "HADOOP-19290.json": [
+        "org.apache.hadoop.fs.ChecksumFileSystem"
+    ],
+    "HADOOP-19339.json": [
+        "org.apache.hadoop.io.compress.BlockCompressorStream"
+    ],
+    "HADOOP-19488.json": [
+        "org.apache.hadoop.util.RunJar"
+    ]
+}

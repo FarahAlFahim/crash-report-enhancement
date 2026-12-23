@@ -1,0 +1,25 @@
+{
+    "STORM-4023.json": [
+        "storm-client.src.jvm.org.apache.storm.messaging.netty.Login.Login",
+        "storm-client.src.jvm.org.apache.storm.messaging.netty.Login.getLoginContextName",
+        "storm-client.src.jvm.org.apache.storm.messaging.netty.Login.login",
+        "storm-client.src.jvm.org.apache.storm.messaging.netty.Login.reLogin",
+        "storm-client.src.jvm.org.apache.storm.messaging.netty.Login.run",
+        "storm-client.src.jvm.org.apache.storm.messaging.netty.Login.setLastLogin",
+        "storm-client.src.jvm.org.apache.storm.messaging.netty.Login.getConfiguration"
+    ],
+    "STORM-4055.json": [
+        "external.storm-kafka-client.src.main.java.org.apache.storm.kafka.spout.KafkaSpout.open",
+        "external.storm-kafka-client.src.main.java.org.apache.storm.kafka.spout.KafkaSpout.shutdown",
+        "external.storm-kafka-client.src.main.java.org.apache.storm.kafka.spout.metrics2.KafkaOffsetMetricManager.registerMetricsForNewTopicPartitions",
+        "external.storm-kafka-client.src.main.java.org.apache.storm.kafka.spout.metrics2.KafkaOffsetPartitionMetrics.getBeginningOffsets",
+        "external.storm-kafka-client.src.main.java.org.apache.storm.kafka.spout.metrics2.KafkaOffsetPartitionMetrics.getValue",
+        "external.storm-kafka-client.src.main.java.org.apache.storm.kafka.spout.trident.KafkaTridentSpoutCoordinator.KafkaTridentSpoutCoordinator",
+        "external.storm-kafka-client.src.main.java.org.apache.storm.kafka.spout.trident.KafkaTridentSpoutEmitter.KafkaTridentSpoutEmitter",
+        "external.storm-kafka-client.src.main.java.org.apache.storm.kafka.spout.metrics2.KafkaOffsetPartitionMetrics.getEndOffsets"
+    ],
+    "STORM-4069.json": [
+        "storm-client.src.jvm.org.apache.storm.trident.topology.MasterBatchCoordinator.nextTransactionId",
+        "storm-client.src.jvm.org.apache.storm.trident.topology.MasterBatchCoordinator.getStoredCurrTransaction"
+    ]
+}

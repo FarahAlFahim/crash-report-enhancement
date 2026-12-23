@@ -1,0 +1,278 @@
+[
+    {
+        "filename": "ZOOKEEPER-4787.json",
+        "creation_time": "2024-01-18T07:10:21.000+0000",
+        "bug_report": {
+            "Title": "Failed to establish connection between zookeeper",
+            "Description": "The issue arises when Zookeeper version 3.8.3 is run on the z/OS platform, where it fails to establish a connection due to an encoding mismatch. The sender sends the connection request address in UTF-8 encoding, while the receiver attempts to parse it using IBM-1047 encoding, leading to a parsing error.",
+            "StackTrace": [
+                "[2024-01-17 23:06:44,194] INFO Received connection request from /xx.xx.xx.xx:23840 (org.apache.zookeeper.server.quorum.QuorumCnxManager)",
+                "[2024-01-17 23:06:44,197] ERROR Initial message parsing error! (org.apache.zookeeper.server.quorum.QuorumCnxManager)",
+                "org.apache.zookeeper.server.quorum.QuorumCnxManager$InitialMessage$InitialMessageException: Badly formed address: ????????K???K???K???z????",
+                "at org.apache.zookeeper.server.quorum.QuorumCnxManager$InitialMessage.parse(QuorumCnxManager.java:271)",
+                "at org.apache.zookeeper.server.quorum.QuorumCnxManager.handleConnection(QuorumCnxManager.java:607)",
+                "at org.apache.zookeeper.server.quorum.QuorumCnxManager.receiveConnection(QuorumCnxManager.java:555)",
+                "at org.apache.zookeeper.server.quorum.QuorumCnxManager$Listener$ListenerHandler.acceptConnections(QuorumCnxManager.java:1085)",
+                "at org.apache.zookeeper.server.quorum.QuorumCnxManager$Listener$ListenerHandler.run(QuorumCnxManager.java:1039)",
+                "at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:522)",
+                "at java.util.concurrent.FutureTask.run(FutureTask.java:277)",
+                "at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1160)",
+                "at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)",
+                "at java.lang.Thread.run(Thread.java:825)"
+            ],
+            "RootCause": "The root cause of the issue is an encoding mismatch between the sender and receiver. The sender uses UTF-8 encoding for the address, while the receiver expects IBM-1047 encoding, resulting in a parsing error.",
+            "StepsToReproduce": [
+                "1. Set up Zookeeper version 3.8.3 on a z/OS platform.",
+                "2. Attempt to establish a connection from a client that sends the address in UTF-8 encoding.",
+                "3. Observe the error in the logs indicating a badly formed address."
+            ],
+            "ExpectedBehavior": "The Zookeeper server should successfully establish a connection and parse the address without errors.",
+            "ObservedBehavior": "The Zookeeper server fails to establish a connection and logs an initial message parsing error due to a badly formed address.",
+            "Suggestions": "Ensure that both the sender and receiver are configured to use the same encoding (UTF-8) for address parsing and connection requests.",
+            "problem_location": {
+                "files": [
+                    "zookeeper-server/src/main/java/org/apache/zookeeper/server/quorum/QuorumCnxManager.java"
+                ],
+                "classes": [
+                    "org.apache.zookeeper.server.quorum.QuorumCnxManager"
+                ],
+                "methods": [
+                    "QuorumCnxManager.receiveConnection",
+                    "QuorumCnxManager.handleConnection"
+                ]
+            },
+            "possible_fix": "Modify the encoding used in the receiver's address parsing to match the sender's UTF-8 encoding. This may involve updating the parsing logic in the InitialMessage class to handle UTF-8 encoded addresses correctly."
+        }
+    },
+    {
+        "filename": "ZOOKEEPER-4843.json",
+        "creation_time": "2024-07-05T11:56:51.000+0000",
+        "bug_report": {
+            "Title": "Encountering an 'Unreasonable Length' error when configuring jute.maxbuffer to 1GB or more",
+            "Description": "When configuring the jute.maxbuffer to 1GB (1073741824 bytes), an 'Unreasonable Length' error occurs due to integer overflow in the length check within the BinaryInputArchive class. The sum of maxBufferSize and extraMaxBufferSize exceeds Integer.MAX_VALUE, resulting in a negative value for the length check, which triggers an IOException.",
+            "StackTrace": [
+                "java.io.IOException: Unreasonable length = 16",
+                "at org.apache.jute.BinaryInputArchive.checkLength(BinaryInputArchive.java:166)",
+                "at org.apache.jute.BinaryInputArchive.readBuffer(BinaryInputArchive.java:127)",
+                "at org.apache.zookeeper.proto.ConnectResponse.deserialize(ConnectResponse.java:80)",
+                "at org.apache.zookeeper.ClientCnxnSocket.readConnectResult(ClientCnxnSocket.java:141)",
+                "at org.apache.zookeeper.ClientCnxnSocketNIO.doIO(ClientCnxnSocketNIO.java:86)",
+                "at org.apache.zookeeper.ClientCnxnSocketNIO.doTransport(ClientCnxnSocketNIO.java:350)",
+                "at org.apache.zookeeper.ClientCnxn$SendThread.run(ClientCnxn.java:1289)"
+            ],
+            "RootCause": "The root cause of the issue is an integer overflow when the sum of maxBufferSize and extraMaxBufferSize exceeds Integer.MAX_VALUE, leading to a negative value in the length check.",
+            "StepsToReproduce": [
+                "Set jute.maxbuffer to 1GB in the configuration.",
+                "Start the application and observe the logs."
+            ],
+            "ExpectedBehavior": "The application should handle large buffer sizes gracefully without throwing an IOException related to unreasonable length.",
+            "ObservedBehavior": "An IOException is thrown indicating 'Unreasonable length = 16' due to integer overflow in the length check.",
+            "Suggestions": "To mitigate this issue, configure jute.maxbuffer.extrasize to a reasonable value that ensures the sum of maxBufferSize and extraMaxBufferSize is less than Integer.MAX_VALUE. Additionally, implement validation to check the combined buffer sizes before processing.",
+            "problem_location": {
+                "files": [
+                    "zookeeper-jute/src/main/java/org/apache/jute/BinaryInputArchive.java",
+                    "zookeeper-server/src/main/java/org/apache/zookeeper/ClientCnxnSocket.java",
+                    "zookeeper-server/src/main/java/org/apache/zookeeper/ClientCnxnSocketNIO.java"
+                ],
+                "classes": [
+                    "org.apache.jute.BinaryInputArchive",
+                    "org.apache.zookeeper.ClientCnxnSocket",
+                    "org.apache.zookeeper.ClientCnxnSocketNIO"
+                ],
+                "methods": [
+                    "BinaryInputArchive.checkLength",
+                    "BinaryInputArchive.readBuffer",
+                    "ClientCnxnSocket.readConnectResult",
+                    "ClientCnxnSocketNIO.doIO",
+                    "ClientCnxnSocketNIO.doTransport"
+                ]
+            },
+            "possible_fix": "Modify the checkLength method in BinaryInputArchive to handle cases where the sum of maxBufferSize and extraMaxBufferSize exceeds Integer.MAX_VALUE. For example:\n\nprivate void checkLength(int len) throws IOException {\n    if (len < 0 || len > Integer.MAX_VALUE) {\n        throw new IOException(UNREASONBLE_LENGTH + len);\n    }\n}"
+        }
+    },
+    {
+        "filename": "ZOOKEEPER-4940.json",
+        "creation_time": "2025-06-18T04:12:18.000+0000",
+        "bug_report": {
+            "Title": "Enabling zookeeper.ssl.ocsp with JRE TLS provider errors out",
+            "Description": "The issue arises when the Zookeeper configuration property _zookeeper.ssl.ocsp_ is set to true. Zookeeper unconditionally calls the method *io.netty.handler.ssl.SslContextBuilder.enableOcsp(boolean)*, which is not supported by the JRE TLS provider. This results in an IllegalArgumentException being thrown, indicating that OCSP is not supported with the JDK SslProvider. The method is a no-op for BoringSSL, which is used by Zookeeper with netty-tcnative-boringssl-static, and thus the OCSP setting has no effect in this context.",
+            "StackTrace": [
+                "java.lang.IllegalArgumentException: OCSP is not supported with this SslProvider: JDK",
+                "at io.netty.handler.ssl.SslContext.newClientContextInternal(SslContext.java:837)",
+                "at io.netty.handler.ssl.SslContextBuilder.build(SslContextBuilder.java:648)",
+                "at org.apache.zookeeper.common.ClientX509Util.createNettySslContextForClient(ClientX509Util.java:93)",
+                "at org.apache.zookeeper.ClientCnxnSocketNetty$ZKClientPipelineFactory.initSSL(ClientCnxnSocketNetty.java:449)",
+                "at org.apache.zookeeper.ClientCnxnSocketNetty$ZKClientPipelineFactory.initChannel(ClientCnxnSocketNetty.java:438)",
+                "at org.apache.zookeeper.ClientCnxnSocketNetty$ZKClientPipelineFactory.initChannel(ClientCnxnSocketNetty.java:424)",
+                "at io.netty.channel.ChannelInitializer.initChannel(ChannelInitializer.java:129)",
+                "at io.netty.channel.ChannelInitializer.handlerAdded(ChannelInitializer.java:112)",
+                "at io.netty.channel.AbstractChannelHandlerContext.callHandlerAdded(AbstractChannelHandlerContext.java:1130)",
+                "at io.netty.channel.DefaultChannelPipeline.addLast(DefaultChannelPipeline.java:558)",
+                "at io.netty.channel.DefaultChannelPipeline.access$100(DefaultChannelPipeline.java:45)",
+                "at io.netty.channel.DefaultChannelPipeline$PendingHandlerAddedTask.execute(DefaultChannelPipeline.java:1410)",
+                "at io.netty.channel.DefaultChannelPipeline.invokeHandlerAddedIfNeeded(DefaultChannelPipeline.java:599)",
+                "at io.netty.channel.AbstractChannel$AbstractUnsafe.register0(AbstractChannel.java:513)",
+                "at io.netty.channel.AbstractChannel$AbstractUnsafe.access$200(AbstractChannel.java:428)",
+                "at io.netty.channel.AbstractChannel$AbstractUnsafe$1.run(AbstractChannel.java:485)",
+                "at io.netty.util.concurrent.AbstractEventExecutor.runTask(AbstractEventExecutor.java:173)",
+                "at io.netty.util.concurrent.AbstractEventExecutor.safeExecute(AbstractEventExecutor.java:166)",
+                "at io.netty.util.concurrent.SingleThreadEventExecutor.runAllTasks(SingleThreadEventExecutor.java:472)",
+                "at io.netty.channel.epoll.EpollEventLoop.run(EpollEventLoop.java:408)",
+                "at io.netty.util.concurrent.SingleThreadEventExecutor$4.run(SingleThreadEventExecutor.java:998)",
+                "at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)",
+                "at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)",
+                "at java.lang.Thread.run(Thread.java:750)"
+            ],
+            "RootCause": "The root cause of the issue is that the Zookeeper code attempts to enable OCSP support using the JRE TLS provider, which does not support this feature, leading to an IllegalArgumentException.",
+            "StepsToReproduce": [
+                "Set the Zookeeper configuration property _zookeeper.ssl.ocsp_ to true.",
+                "Start the Zookeeper server.",
+                "Observe the logs for the IllegalArgumentException related to OCSP support."
+            ],
+            "ExpectedBehavior": "The Zookeeper server should start without errors, and OCSP should be handled appropriately based on the configured SSL provider.",
+            "ObservedBehavior": "The Zookeeper server fails to start, throwing an IllegalArgumentException indicating that OCSP is not supported with the JDK SslProvider.",
+            "Suggestions": "Consider checking the SSL provider configuration. If using the JRE provider, disable OCSP support in the Zookeeper configuration. Alternatively, switch to a compatible SSL provider that supports OCSP.",
+            "problem_location": {
+                "files": [
+                    "ClientX509Util.java"
+                ],
+                "classes": [
+                    "org.apache.zookeeper.common.ClientX509Util"
+                ],
+                "methods": [
+                    "createNettySslContextForClient"
+                ]
+            },
+            "possible_fix": "Modify the Zookeeper configuration to disable OCSP when using the JRE provider, or implement a check in the createNettySslContextForClient method to conditionally enable OCSP based on the selected SSL provider."
+        }
+    },
+    {
+        "filename": "ZOOKEEPER-4972.json",
+        "creation_time": "2025-08-26T19:00:33.000+0000",
+        "bug_report": {
+            "Title": "Flaky tests in PrometheusMetricsProviderConfigTest",
+            "Description": "The test 'testValidHttpsAndHttpConfig' in the 'PrometheusMetricsProviderConfigTest' class is failing intermittently due to an inability to bind to the specified address and port (0.0.0.0:50512). This issue is likely caused by the port being already in use or not being available at the time of the test execution.",
+            "StackTrace": [
+                "org.apache.zookeeper.metrics.MetricsProviderLifeCycleException: java.io.IOException: Failed to bind to /0.0.0.0:50512",
+                "at org.apache.zookeeper.metrics.prometheus.PrometheusMetricsProvider.start(PrometheusMetricsProvider.java:213)",
+                "at org.apache.zookeeper.metrics.prometheus.PrometheusMetricsProviderConfigTest.testValidHttpsAndHttpConfig(PrometheusMetricsProviderConfigTest.java:88)"
+            ],
+            "RootCause": "The root cause of the issue is that the specified port (50512) is already in use or not available, leading to a failure when attempting to bind the server in the 'start' method of 'PrometheusMetricsProvider'.",
+            "StepsToReproduce": [
+                "Run the test suite for 'PrometheusMetricsProviderConfigTest'.",
+                "Observe the intermittent failures related to port binding."
+            ],
+            "ExpectedBehavior": "The test should pass consistently without any exceptions related to port binding.",
+            "ObservedBehavior": "The test fails intermittently with a 'MetricsProviderLifeCycleException' indicating a failure to bind to the specified address and port.",
+            "Suggestions": "Consider using a dynamic port allocation strategy or ensure that the port is free before running the tests. Additionally, implement cleanup logic to release the port after tests are completed.",
+            "problem_location": {
+                "files": [
+                    "PrometheusMetricsProvider.java",
+                    "PrometheusMetricsProviderConfigTest.java"
+                ],
+                "classes": [
+                    "org.apache.zookeeper.metrics.prometheus.PrometheusMetricsProvider",
+                    "org.apache.zookeeper.metrics.prometheus.PrometheusMetricsProviderConfigTest"
+                ],
+                "methods": [
+                    "PrometheusMetricsProvider.start",
+                    "PrometheusMetricsProviderConfigTest.testValidHttpsAndHttpConfig"
+                ]
+            },
+            "possible_fix": "Modify the 'start' method in 'PrometheusMetricsProvider' to check if the port is available before binding. Alternatively, implement a mechanism to use a random available port for testing purposes."
+        }
+    },
+    {
+        "filename": "ZOOKEEPER-5012.json",
+        "creation_time": "2026-01-06T18:11:16.000+0000",
+        "bug_report": {
+            "Title": "NPE in QuorumPeer shutdown under restart",
+            "Description": "The `QuorumPeer.shutdown()` method encounters a `NullPointerException` when invoked on a `QuorumPeer` instance that has not fully initialized its `zkDb` field. This situation arises during restart scenarios where the server is shut down before the `zkDb` is set, leading to an attempt to call `close()` on a null reference.",
+            "StackTrace": [
+                "Caused by: java.lang.NullPointerException",
+                "    at org.apache.zookeeper.server.quorum.QuorumPeer.shutdown(QuorumPeer.java:1650)",
+                "    at org.apache.zookeeper.test.QuorumBase.shutdown(QuorumBase.java:509)",
+                "    at org.apache.zookeeper.server.quorum.QuorumPeerTestBase$TestQPMain.shutdown(QuorumPeerTestBase.java:83)",
+                "    at org.apache.zookeeper.server.quorum.QuorumPeerTestBase$MainThread.shutdown(QuorumPeerTestBase.java:353)",
+                "    at org.restarttest.adapter.zookeeper.MainThreadAdapter.restartMainThread(MainThreadAdapter.java:129)"
+            ],
+            "RootCause": "The `zkDb` field in the `QuorumPeer` class is not initialized in the default constructor, leading to a null reference when `shutdown()` is called before `zkDb` is set in `runFromConfig()`.",
+            "StepsToReproduce": [
+                "1. Start a `QuorumPeer` instance using the default constructor.",
+                "2. Trigger a shutdown of the `QuorumPeer` instance before the `zkDb` is initialized in `runFromConfig()`.",
+                "3. Observe the `NullPointerException` when `shutdown()` is called."
+            ],
+            "ExpectedBehavior": "The `shutdown()` method should complete without throwing exceptions, properly handling the case where `zkDb` is not initialized.",
+            "ObservedBehavior": "A `NullPointerException` is thrown when attempting to call `zkDb.close()` in the `shutdown()` method.",
+            "Suggestions": "Implement a null check for `zkDb` before invoking `close()`, similar to the checks for other fields in the `shutdown()` method.",
+            "problem_location": {
+                "files": [
+                    "zookeeper-server/src/main/java/org/apache/zookeeper/server/quorum/QuorumPeer.java"
+                ],
+                "classes": [
+                    "org.apache.zookeeper.server.quorum.QuorumPeer"
+                ],
+                "methods": [
+                    "QuorumPeer.shutdown"
+                ]
+            },
+            "possible_fix": "Add a null check for `zkDb` in the `shutdown()` method:\n\nif (zkDb != null) {\n    try {\n        zkDb.close();\n    } catch (IOException ie) {\n        LOG.warn(\"Error closing logs \", ie);\n    }\n}"
+        }
+    },
+    {
+        "filename": "ZOOKEEPER-5045.json",
+        "creation_time": "2026-05-01T15:01:30.000+0000",
+        "bug_report": {
+            "Title": "Unable to start in FIPS mode if Java common truststore is not specified",
+            "Description": "ZooKeeper fails to start in a FIPS-compliant environment when the Java common truststore parameters are not provided. The system throws an IOException indicating that the BCFKS KeyStore is corrupted due to a failed MAC calculation. This issue arises because the default SSL context is being queried without the necessary truststore properties set, which is required for FIPS mode operation.",
+            "StackTrace": [
+                "java.io.IOException: BCFKS KeyStore corrupted: MAC calculation failed.",
+                "at com.safelogic.cryptocomply.fips.core/com.safelogic.cryptocomply.jcajce.provider.ProvBCFKS$CCJKeyStoreSpi.verifyMac(Unknown Source)",
+                "at com.safelogic.cryptocomply.fips.core/com.safelogic.cryptocomply.jcajce.provider.ProvBCFKS$CCJKeyStoreSpi.engineLoad(Unknown Source)",
+                "at java.base/java.security.KeyStore.load(KeyStore.java:1473)",
+                "at bctls/org.bouncycastle.jsse.provider.ProvTrustManagerFactorySpi.getDefaultTrustStore(ProvTrustManagerFactorySpi.java:112)",
+                "at bctls/org.bouncycastle.jsse.provider.ProvSSLContextSpi.getDefaultTrustManagers(ProvSSLContextSpi.java:554)",
+                "at bctls/org.bouncycastle.jsse.provider.DefaultSSLContextSpi$LazyManagers.<clinit>(DefaultSSLContextSpi.java:65)",
+                "at bctls/org.bouncycastle.jsse.provider.DefaultSSLContextSpi.<init>(DefaultSSLContextSpi.java:113)",
+                "at bctls/org.bouncycastle.jsse.provider.BouncyCastleJsseProvider$8.createInstance(BouncyCastleJsseProvider.java:223)",
+                "at bctls/org.bouncycastle.jsse.provider.BouncyCastleJsseProvider$BcJsseService.newInstance(BouncyCastleJsseProvider.java:407)",
+                "at java.base/sun.security.jca.GetInstance.getInstance(GetInstance.java:236)",
+                "at java.base/sun.security.jca.GetInstance.getInstance(GetInstance.java:164)",
+                "at java.base/javax.net.ssl.SSLContext.getInstance(SSLContext.java:185)",
+                "at java.base/javax.net.ssl.SSLContext.getDefault(SSLContext.java:110)",
+                "at org.apache.zookeeper.common.X509Util.defaultTlsProtocol(X509Util.java:96)",
+                "at org.apache.zookeeper.common.X509Util.<clinit>(X509Util.java:86)",
+                "at org.apache.zookeeper.server.quorum.QuorumPeerConfig.configureSSLAuth(QuorumPeerConfig.java:504)",
+                "at org.apache.zookeeper.server.quorum.QuorumPeerConfig.parseProperties(QuorumPeerConfig.java:456)",
+                "at org.apache.zookeeper.server.quorum.QuorumPeerConfig.parse(QuorumPeerConfig.java:194)",
+                "at org.apache.zookeeper.server.quorum.QuorumPeerMain.initializeAndRun(QuorumPeerMain.java:125)",
+                "at org.apache.zookeeper.server.quorum.QuorumPeerMain.main(QuorumPeerMain.java:91)"
+            ],
+            "RootCause": "The root cause of the issue is the absence of the required Java truststore properties (javax.net.ssl.trustStore, javax.net.ssl.trustStorePassword, javax.net.ssl.trustStoreType) in a FIPS-compliant environment, which leads to the failure of SSLContext.getDefault() to retrieve the necessary SSL parameters.",
+            "StepsToReproduce": [
+                "Set up a Java environment in FIPS mode.",
+                "Do not specify the Java common truststore parameters.",
+                "Attempt to start ZooKeeper."
+            ],
+            "ExpectedBehavior": "ZooKeeper should start successfully in FIPS mode with the appropriate default TLS protocol set, without throwing any exceptions related to the truststore.",
+            "ObservedBehavior": "ZooKeeper fails to start and throws an IOException indicating that the BCFKS KeyStore is corrupted due to a failed MAC calculation.",
+            "Suggestions": "Set the required system properties for the Java truststore before starting ZooKeeper in FIPS mode. Alternatively, modify the code to bypass the SSLContext.getDefault() call in FIPS mode and default to TLSv1.2.",
+            "problem_location": {
+                "files": [
+                    "zookeeper-server/src/main/java/org/apache/zookeeper/common/X509Util.java",
+                    "zookeeper-server/src/main/java/org/apache/zookeeper/server/quorum/QuorumPeerConfig.java"
+                ],
+                "classes": [
+                    "org.apache.zookeeper.common.X509Util",
+                    "org.apache.zookeeper.server.quorum.QuorumPeerConfig"
+                ],
+                "methods": [
+                    "X509Util.defaultTlsProtocol",
+                    "QuorumPeerConfig.configureSSLAuth",
+                    "QuorumPeerConfig.parseProperties"
+                ]
+            },
+            "possible_fix": "In the X509Util.defaultTlsProtocol method, check if the application is running in FIPS mode. If it is, skip the call to SSLContext.getDefault() and set the default protocol to TLS_1_2. Additionally, ensure that the necessary truststore properties are set in the system properties before starting ZooKeeper."
+        }
+    }
+]

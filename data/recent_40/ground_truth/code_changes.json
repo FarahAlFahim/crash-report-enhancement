@@ -1,0 +1,154 @@
+{
+    "AMQ-9430@1e314d8dfc0242e56762954f5397a5299eb2a36e": [
+        "org.apache.activemq.plugin.RuntimeConfigurationBroker"
+    ],
+    "AMQ-9473@550cb9b2be32e5a6454e7bee5e31632498626a9c": [
+        "org.apache.activemq.jms.pool.IntrospectionSupport",
+        "org.apache.activemq.util.IntrospectionSupport"
+    ],
+    "AMQ-9481@72befc14fbb69c24bdec0c7d4a1002da8874380d": [
+        "org.apache.activemq.web.async.AsyncServletRequest"
+    ],
+    "AMQ-9504@ddfb36515c0e9588d2e322365f56a3f53fb094ad": [
+        "org.apache.activemq.store.kahadb.MultiKahaDBPersistenceAdapter"
+    ],
+    "AMQ-9780@56c8784c0b949acb1bf860568baab6533a7c8dab": [
+        "org.apache.activemq.store.kahadb.MessageDatabase"
+    ],
+    "HADOOP-18922@5c22934d903829d2bb0238739369d3975b8759e4": [
+        "org.apache.hadoop.security.token.delegation.ZKDelegationTokenSecretManager"
+    ],
+    "HADOOP-19010@62cc673d00ed64437fc787f85c8091f8357461da": [
+        "org.apache.hadoop.security.alias.CredentialShell"
+    ],
+    "HADOOP-19061@d74e5160cd71cbb5934a0744dea83552277ee270": [
+        "org.apache.hadoop.ipc.Client"
+    ],
+    "HADOOP-19290@3fda2434196f82bd9ceb73d708ff85f8cf8ee3b6": [
+        "org.apache.hadoop.fs.ChecksumFileSystem"
+    ],
+    "HADOOP-19339@58896f0e13524c81853828d4d94b5f7298bafed5": [
+        "org.apache.hadoop.io.compress.BlockCompressorStream"
+    ],
+    "HADOOP-19488@65f656738aa805b26e71aaeda19213b2896a314b": [
+        "org.apache.hadoop.util.RunJar"
+    ],
+    "HDFS-17298@7e2ebfc17ef25aa4472e576517105538cdcf43cd": [
+        "org.apache.hadoop.hdfs.server.datanode.BlockSender",
+        "org.apache.hadoop.hdfs.server.datanode.DataNode"
+    ],
+    "HDFS-17299@58afe43769330155f60e1c2af31d772f3a07f75e": [
+        "org.apache.hadoop.hdfs.DataStreamer",
+        "org.apache.hadoop.hdfs.StripedDataStreamer",
+        "org.apache.hadoop.hdfs.server.datanode.BlockReceiver",
+        "org.apache.hadoop.hdfs.server.datanode.fsdataset.FsDatasetSpi",
+        "org.apache.hadoop.hdfs.server.datanode.fsdataset.impl.FsDatasetImpl"
+    ],
+    "HDFS-17354@12498b35bbb754225b0b2ca90d5ad4f5cf628d56": [
+        "org.apache.hadoop.hdfs.server.federation.router.RouterRpcServer"
+    ],
+    "HDFS-17455@81b05977f2592f17e65242637f4366e51961c778": [
+        "org.apache.hadoop.hdfs.DFSClientFaultInjector",
+        "org.apache.hadoop.hdfs.DFSInputStream"
+    ],
+    "HDFS-17488@fb0519253d66ec218abc3c2b6bcbf03e9270d07f": [
+        "org.apache.hadoop.hdfs.server.datanode.BPOfferService",
+        "org.apache.hadoop.hdfs.server.datanode.DataNode",
+        "org.apache.hadoop.hdfs.server.datanode.DataNodeFaultInjector",
+        "org.apache.hadoop.hdfs.server.datanode.DirectoryScanner",
+        "org.apache.hadoop.hdfs.server.datanode.fsdataset.impl.FsDatasetImpl",
+        "org.apache.hadoop.hdfs.server.datanode.metrics.DataNodeMetrics"
+    ],
+    "HDFS-17824@b322c3ce2c10b45cec2f9acbe6f00fb75c054caa": [
+        "org.apache.hadoop.hdfs.server.datanode.DirectoryScanner"
+    ],
+    "MAPREDUCE-7506@b050ede7368ecc65c5dfff1356c31acf13c2f184": [
+        "org.apache.hadoop.mapreduce.v2.hs.HistoryClientService",
+        "org.apache.hadoop.mapreduce.v2.hs.webapp.HsWebApp"
+    ],
+    "YARN-11584@4c04a6768c0cb3d5081cfa5d84ffb389d92f5805": [
+        "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.QueuePath"
+    ],
+    "YARN-11608@077263d9f3205b8bdc62467271322c662570e5c5": [
+        "org.apache.hadoop.yarn.server.resourcemanager.webapp.dao.QueueCapacitiesInfo"
+    ],
+    "YARN-11639@8243da8cb06f3b7911eecd26955848dcbff423b4": [
+        "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.policy.PriorityUtilizationQueueOrderingPolicy"
+    ],
+    "YARN-11684@a386ac1f5632949bc49a9d09195073ba5f980b5c": [
+        "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.policy.PriorityUtilizationQueueOrderingPolicy"
+    ],
+    "YARN-11776@d7a462f00261d7672b8e04e744fcb0129f3fc3f9": [
+        "org.apache.hadoop.yarn.security.client.RMDelegationTokenIdentifier"
+    ],
+    "YARN-11801@7c7adefb65fde097b142f4bad4e7c384c686c5ec": [
+        "org.apache.hadoop.yarn.server.resourcemanager.monitor.capacity.ProportionalCapacityPreemptionPolicy",
+        "org.apache.hadoop.yarn.server.resourcemanager.scheduler.capacity.AbstractParentQueue"
+    ],
+    "HIVE-27775@4c149361fdff851bd824c1abbd11b4b0f98974d5": [
+        "org.apache.hadoop.hive.metastore.DatabaseProduct",
+        "org.apache.hadoop.hive.metastore.MetaStoreDirectSql",
+        "org.apache.hadoop.hive.metastore.ObjectStore",
+        "org.apache.hadoop.hive.metastore.parser.ExpressionTree",
+        "org.apache.hadoop.hive.metastore.parser.PartFilterVisitor",
+        "org.apache.hadoop.hive.metastore.utils.MetaStoreUtils",
+        "org.apache.hadoop.hive.ql.metadata.SessionHiveMetaStoreClient",
+        "org.apache.hadoop.hive.ql.parse.BaseSemanticAnalyzer"
+    ],
+    "HIVE-27777@4cbd9579c6cb30a3e0dbe6f86464202d6b935b78": [
+        "org.apache.hadoop.hive.ql.parse.SemanticAnalyzer",
+        "org.apache.hadoop.hive.ql.plan.ExprNodeConstantDesc"
+    ],
+    "HIVE-27788@4d6d0ed140901fbcd1b3a37699b838e2ba6be689": [
+        "org.apache.hadoop.hive.ql.exec.OperatorUtils",
+        "org.apache.hadoop.hive.ql.optimizer.ConvertJoinMapJoin"
+    ],
+    "HIVE-27805@52b6fc322e0ab7a1a94b7a966130c9bacfa4b00f": [
+        "org.apache.hive.service.cli.session.SessionManager"
+    ],
+    "HIVE-27847@18f435aee2bdba592e7e509bd0c44616d1a9d6af": [
+        "org.apache.hadoop.hive.ql.udf.generic.GenericUDFTimestamp"
+    ],
+    "HIVE-27943@1455f6201b0f7b061361bc9acc23cb810ff02483": [
+        "org.apache.hadoop.hive.ql.exec.vector.mapjoin.optimized.VectorMapJoinOptimizedCreateHashTable"
+    ],
+    "HIVE-27951@3b064f45fb909b68e3ceb3ac259b8b1b37c8c0de": [
+        "org.apache.hive.hcatalog.mapreduce.FileOutputCommitterContainer"
+    ],
+    "STORM-4023@eb982a16c12ea8e80c2749728df5ff82663534ec": [
+        "org.apache.storm.messaging.netty.Login"
+    ],
+    "STORM-4055@14f09446f33cf163d784a05ff4e23ce6547d7ddb": [
+        "org.apache.storm.kafka.spout.KafkaSpout",
+        "org.apache.storm.kafka.spout.internal.ClientFactory",
+        "org.apache.storm.kafka.spout.internal.ClientFactoryDefault",
+        "org.apache.storm.kafka.spout.internal.ConsumerFactory",
+        "org.apache.storm.kafka.spout.internal.ConsumerFactoryDefault",
+        "org.apache.storm.kafka.spout.metrics2.KafkaOffsetMetricManager",
+        "org.apache.storm.kafka.spout.metrics2.KafkaOffsetPartitionMetrics",
+        "org.apache.storm.kafka.spout.trident.KafkaTridentSpoutCoordinator",
+        "org.apache.storm.kafka.spout.trident.KafkaTridentSpoutEmitter"
+    ],
+    "STORM-4069@088c0ddf800aa10a96c4edec603cb2425d04bf8b": [
+        "org.apache.storm.trident.topology.MasterBatchCoordinator"
+    ],
+    "ZOOKEEPER-4787@3d6c0d1164dc9ec96a02de383e410b1b0ef64565": [
+        "org.apache.zookeeper.server.quorum.FastLeaderElection",
+        "org.apache.zookeeper.server.quorum.QuorumCnxManager"
+    ],
+    "ZOOKEEPER-4843@dcaf74c369222a82000ea07a1e5953ca91782084": [
+        "org.apache.jute.BinaryInputArchive"
+    ],
+    "ZOOKEEPER-4940@9d1d25cd75295b4529ce5348ba0cfce9ef4fefd7": [
+        "org.apache.zookeeper.common.ClientX509Util"
+    ],
+    "ZOOKEEPER-4972@d8e5217729bfc7303b15bc36b1a6b7f1ecdd07d4": [
+        "org.apache.zookeeper.metrics.prometheus.PrometheusMetricsProvider"
+    ],
+    "ZOOKEEPER-5012@2f0d22bcebf33fba9a45b15454e89f116197f918": [
+        "org.apache.zookeeper.server.quorum.QuorumPeer"
+    ],
+    "ZOOKEEPER-5045@d4e15d325cb2e50cd948c27bb535746b42845793": [
+        "org.apache.zookeeper.common.X509Util"
+    ]
+}

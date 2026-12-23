@@ -1,0 +1,279 @@
+[
+    {
+        "filename": "HDFS-17298.json",
+        "creation_time": "2023-12-20T12:04:32.000+0000",
+        "bug_report": {
+            "Title": "Fix NPE in DataNode.handleBadBlock and BlockSender",
+            "Description": "The DataNode component of the HDFS is encountering NullPointerExceptions (NPE) during block operations, specifically in the methods handleBadBlock and BlockSender. The NPE occurs when the code attempts to access the storage ID of a volume that is null, indicating that the block's volume could not be retrieved. This issue arises in both the read and copy block operations, leading to failures in processing requests from clients.",
+            "StackTrace": [
+                "2023-12-20 13:58:25,449 ERROR datanode.DataNode (DataXceiver.java:run(330)) [DataXceiver for client DFSClient_NONMAPREDUCE_xxx at /xxx:41452 [Sending block BP-xxx:blk_xxx]] - xxx:50010:DataXceiver error processing READ_BLOCK operation  src: /xxx:41452 dst: /xxx:50010",
+                "java.lang.NullPointerException",
+                "        at org.apache.hadoop.hdfs.server.datanode.BlockSender.<init>(BlockSender.java:301)",
+                "        at org.apache.hadoop.hdfs.server.datanode.DataXceiver.readBlock(DataXceiver.java:607)",
+                "        at org.apache.hadoop.hdfs.protocol.datatransfer.Receiver.opReadBlock(Receiver.java:152)",
+                "        at org.apache.hadoop.hdfs.protocol.datatransfer.Receiver.processOp(Receiver.java:104)",
+                "        at org.apache.hadoop.hdfs.server.datanode.DataXceiver.run(DataXceiver.java:298)",
+                "        at java.lang.Thread.run(Thread.java:748)",
+                "2023-12-20 13:52:18,844 ERROR datanode.DataNode (DataXceiver.java:run(330)) [DataXceiver for client /xxx:61052 [Copying block BP-xxx:blk_xxx]] - xxx:50010:DataXceiver error processing COPY_BLOCK operation  src: /xxx:61052 dst: /xxx:50010",
+                "java.lang.NullPointerException",
+                "        at org.apache.hadoop.hdfs.server.datanode.DataNode.handleBadBlock(DataNode.java:4045)",
+                "        at org.apache.hadoop.hdfs.server.datanode.DataXceiver.copyBlock(DataXceiver.java:1163)",
+                "        at org.apache.hadoop.hdfs.protocol.datatransfer.Receiver.opCopyBlock(Receiver.java:291)",
+                "        at org.apache.hadoop.hdfs.protocol.datatransfer.Receiver.processOp(Receiver.java:113)",
+                "        at org.apache.hadoop.hdfs.server.datanode.DataXceiver.run(DataXceiver.java:298)",
+                "        at java.lang.Thread.run(Thread.java:748)"
+            ],
+            "RootCause": "The root cause of the NPE is that the method data.getVolume(block) returns null, which occurs when the block does not have an associated volume. This leads to attempts to access methods on a null object, resulting in a NullPointerException.",
+            "StepsToReproduce": [
+                "1. Start the DataNode service.",
+                "2. Attempt to read a block that is known to be corrupted or does not exist.",
+                "3. Observe the logs for NPE in the DataNode operations."
+            ],
+            "ExpectedBehavior": "The DataNode should handle bad blocks gracefully without throwing a NullPointerException, allowing for proper error reporting and recovery.",
+            "ObservedBehavior": "The DataNode throws a NullPointerException when attempting to process read or copy block operations, leading to service interruptions.",
+            "Suggestions": "Implement null checks for the volume retrieval logic in both handleBadBlock and BlockSender constructors. Ensure that the system can handle cases where a block does not have an associated volume.",
+            "problem_location": {
+                "files": [
+                    "DataNode.java",
+                    "BlockSender.java",
+                    "DataXceiver.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.hdfs.server.datanode.DataNode",
+                    "org.apache.hadoop.hdfs.server.datanode.BlockSender",
+                    "org.apache.hadoop.hdfs.server.datanode.DataXceiver"
+                ],
+                "methods": [
+                    "DataNode.handleBadBlock",
+                    "BlockSender.<init>",
+                    "DataXceiver.readBlock"
+                ]
+            },
+            "possible_fix": "Add a null check before accessing the volume in the handleBadBlock method:\n\nif (data.getVolume(block) != null) {\n    blockScanner.markSuspectBlock(data.getVolume(block).getStorageID(), block);\n} else {\n    LOG.warn(\"Volume for block {} is null, cannot mark as suspect.\", block);\n}\n\nThis will prevent the NPE and allow the system to log a warning instead."
+        }
+    },
+    {
+        "filename": "HDFS-17299.json",
+        "creation_time": "2023-12-21T23:21:35.000+0000",
+        "bug_report": {
+            "Title": "HDFS is not rack failure tolerant while creating a new file.",
+            "Description": "The issue arises when an HBase client attempts to create a file while one Availability Zone (AZ) is down. The DataStreamer fails to find suitable datanodes across different racks due to the downed AZ, leading to an inability to satisfy the rack placement policy. This results in the client receiving datanodes from the same AZ, which causes the file creation to fail and subsequently aborts the region server.",
+            "StackTrace": [
+                "java.io.IOException: Got error, status=ERROR, status message , ack with firstBadLink as <AZ-2-dn-1>:50010",
+                "at org.apache.hadoop.hdfs.protocol.datatransfer.DataTransferProtoUtil.checkBlockOpStatus(DataTransferProtoUtil.java:113)",
+                "at org.apache.hadoop.hdfs.DataStreamer.createBlockOutputStream(DataStreamer.java:1747)",
+                "at org.apache.hadoop.hdfs.DataStreamer.nextBlockOutputStream(DataStreamer.java:1651)",
+                "at org.apache.hadoop.hdfs.DataStreamer.run(DataStreamer.java:715)",
+                "java.io.IOException: Unable to create new block.",
+                "at org.apache.hadoop.hdfs.DataStreamer.nextBlockOutputStream(DataStreamer.java:1665)",
+                "at org.apache.hadoop.hdfs.DataStreamer.run(DataStreamer.java:715)"
+            ],
+            "RootCause": "The DataStreamer is unable to find datanodes across different racks when one AZ is down, leading to a failure in creating a new block. The namenode still considers the datanodes in the downed AZ as alive, which causes the client to receive datanodes from the same AZ.",
+            "StepsToReproduce": [
+                "1. Bring down 1 AZ.",
+                "2. HBase (HDFS client) tries to create a file (WAL file) and calls hflush on the newly created file.",
+                "3. Observe that DataStreamer fails to find blocks locations that satisfy the rack placement policy.",
+                "4. Check logs for errors indicating datanodes from the same AZ are being used."
+            ],
+            "ExpectedBehavior": "The HDFS client should be able to create a file by utilizing datanodes from different racks, even if one AZ is down.",
+            "ObservedBehavior": "The HDFS client fails to create a file because it cannot find suitable datanodes across different racks, leading to an abort of the region server.",
+            "Suggestions": "Implement a mechanism to inform the namenode to exclude the downed rack from the datanode selection process for the next block creation attempt. This can be achieved by modifying the retry logic in the DataStreamer to check if all excluded nodes belong to the same rack.",
+            "problem_location": {
+                "files": [
+                    "DataTransferProtoUtil.java",
+                    "DataStreamer.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.hdfs.protocol.datatransfer.DataTransferProtoUtil",
+                    "org.apache.hadoop.hdfs.DataStreamer"
+                ],
+                "methods": [
+                    "DataTransferProtoUtil.checkBlockOpStatus",
+                    "DataStreamer.createBlockOutputStream",
+                    "DataStreamer.nextBlockOutputStream"
+                ]
+            },
+            "possible_fix": "Modify the DataStreamer class to check if all excluded nodes belong to the same rack after a certain number of retries. If they do, pass a hint to the namenode to exclude that rack for the next attempt. This will allow the client to attempt to create blocks using datanodes from other racks."
+        }
+    },
+    {
+        "filename": "HDFS-17354.json",
+        "creation_time": "2024-01-24T08:44:32.000+0000",
+        "bug_report": {
+            "Title": "Delay invoking clearStaleNamespacesInRouterStateIdContext during router startup",
+            "Description": "The router fails to start properly due to an IOException when attempting to clear stale namespaces. This occurs because the clearStaleNamespacesInRouterStateIdContext method is invoked before the StateStoreService is fully initialized. The MembershipNamenodeResolver is unable to fetch the membership store, leading to the exception being thrown.",
+            "StackTrace": [
+                "2024-01-09 16:27:06,939 WARN org.apache.hadoop.hdfs.server.federation.router.RouterRpcServer: Could not fetch current list of namespaces.",
+                "java.io.IOException: State Store does not have an interface for MembershipStore",
+                "at org.apache.hadoop.hdfs.server.federation.resolver.MembershipNamenodeResolver.getStoreInterface(MembershipNamenodeResolver.java:121)",
+                "at org.apache.hadoop.hdfs.server.federation.resolver.MembershipNamenodeResolver.getMembershipStore(MembershipNamenodeResolver.java:102)",
+                "at org.apache.hadoop.hdfs.server.federation.resolver.MembershipNamenodeResolver.getNamespaces(MembershipNamenodeResolver.java:388)",
+                "at org.apache.hadoop.hdfs.server.federation.router.RouterRpcServer.clearStaleNamespacesInRouterStateIdContext(RouterRpcServer.java:434)",
+                "at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:511)",
+                "at java.util.concurrent.FutureTask.runAndReset(FutureTask.java:308)",
+                "at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.access$301(ScheduledThreadPoolExecutor.java:180)",
+                "at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:294)",
+                "at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1142)",
+                "at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:617)",
+                "at java.lang.Thread.run(Thread.java:745)"
+            ],
+            "RootCause": "The root cause of the issue is that the clearStaleNamespacesInRouterStateIdContext method is called before the StateStoreService is initialized, which results in the MembershipNamenodeResolver being unable to retrieve the MembershipStore, leading to an IOException.",
+            "StepsToReproduce": [
+                "Start the router service.",
+                "Observe the logs for warnings or errors related to namespace fetching."
+            ],
+            "ExpectedBehavior": "The router should start without errors, and the stale namespaces should be cleared successfully during the startup phase.",
+            "ObservedBehavior": "The router throws an IOException indicating that the State Store does not have an interface for MembershipStore, preventing successful startup.",
+            "Suggestions": "Delay the invocation of clearStaleNamespacesInRouterStateIdContext until after the StateStoreService has been fully initialized during the RUNNING phase of the RouterRpcServer.",
+            "problem_location": {
+                "files": [
+                    "hadoop-hdfs-project/hadoop-hdfs-rbf/src/main/java/org/apache/hadoop/hdfs/server/federation/router/RouterRpcServer.java",
+                    "hadoop-hdfs-project/hadoop-hdfs-rbf/src/main/java/org/apache/hadoop/hdfs/server/federation/resolver/MembershipNamenodeResolver.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.hdfs.server.federation.router.RouterRpcServer",
+                    "org.apache.hadoop.hdfs.server.federation.resolver.MembershipNamenodeResolver"
+                ],
+                "methods": [
+                    "RouterRpcServer.clearStaleNamespacesInRouterStateIdContext",
+                    "MembershipNamenodeResolver.getMembershipStore"
+                ]
+            },
+            "possible_fix": "Modify the RouterRpcServer to ensure that clearStaleNamespacesInRouterStateIdContext is called only after the StateStoreService is fully initialized. This can be done by checking the initialization state before invoking the method."
+        }
+    },
+    {
+        "filename": "HDFS-17455.json",
+        "creation_time": "2024-04-05T11:23:05.000+0000",
+        "bug_report": {
+            "Title": "Fix Client throw IndexOutOfBoundsException in DFSInputStream#fetchBlockAt",
+            "Description": "The client encounters an IndexOutOfBoundsException when attempting to read data from a file in HDFS. This occurs when the client seeks to an offset within a block that is not properly cached due to an InvalidBlockTokenException. Specifically, when the client tries to fetch a block at an offset of 1024KB in a file that only has one RBW block of 2048KB, the fetchBlockAt method fails to find the block, leading to an attempt to access an invalid index in the locatedBlocks array.",
+            "StackTrace": [
+                "java.lang.IndexOutOfBoundsException: Index 1 out of bounds for length 1",
+                "at java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:64)",
+                "at java.base/jdk.internal.util.Preconditions.outOfBoundsCheckIndex(Preconditions.java:70)",
+                "at java.base/jdk.internal.util.Preconditions.checkIndex(Preconditions.java:266)",
+                "at java.base/java.util.Objects.checkIndex(Objects.java:359)",
+                "at java.base/java.util.ArrayList.get(ArrayList.java:427)",
+                "at org.apache.hadoop.hdfs.protocol.LocatedBlocks.get(LocatedBlocks.java:87)",
+                "at org.apache.hadoop.hdfs.DFSInputStream.fetchBlockAt(DFSInputStream.java:569)",
+                "at org.apache.hadoop.hdfs.DFSInputStream.fetchBlockAt(DFSInputStream.java:540)",
+                "at org.apache.hadoop.hdfs.DFSInputStream.blockSeekTo(DFSInputStream.java:704)",
+                "at org.apache.hadoop.hdfs.DFSInputStream.readWithStrategy(DFSInputStream.java:884)",
+                "at org.apache.hadoop.hdfs.DFSInputStream.read(DFSInputStream.java:957)",
+                "at org.apache.hadoop.hdfs.DFSInputStream.read(DFSInputStream.java:804)"
+            ],
+            "RootCause": "The root cause of the IndexOutOfBoundsException is that the fetchBlockAt method attempts to access an index in the locatedBlocks array that does not exist. This happens when the block is not cached and the method fails to fetch the new blocks due to an InvalidBlockTokenException, resulting in an invalid targetBlockIdx.",
+            "StepsToReproduce": [
+                "1. Open a file in HDFS that contains only one RBW block of size 2048KB.",
+                "2. Seek to an offset of 1024KB to read data.",
+                "3. Trigger an InvalidBlockTokenException by using an invalid access token.",
+                "4. Observe the IndexOutOfBoundsException thrown by the fetchBlockAt method."
+            ],
+            "ExpectedBehavior": "The system should handle the InvalidBlockTokenException gracefully and either retry fetching the block or return an appropriate error message without throwing an IndexOutOfBoundsException.",
+            "ObservedBehavior": "The system throws an IndexOutOfBoundsException when trying to access an invalid index in the locatedBlocks array after failing to fetch the block due to an InvalidBlockTokenException.",
+            "Suggestions": "Implement error handling in the fetchBlockAt method to check if the targetBlockIdx is valid before accessing the locatedBlocks array. Additionally, ensure that the block fetching logic properly handles cases where the block is not found.",
+            "problem_location": {
+                "files": [
+                    "hadoop-hdfs-project/hadoop-hdfs-client/src/main/java/org/apache/hadoop/hdfs/DFSInputStream.java",
+                    "hadoop-hdfs-project/hadoop-hdfs-client/src/main/java/org/apache/hadoop/hdfs/protocol/LocatedBlocks.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.hdfs.DFSInputStream",
+                    "org.apache.hadoop.hdfs.protocol.LocatedBlocks"
+                ],
+                "methods": [
+                    "DFSInputStream.fetchBlockAt",
+                    "LocatedBlocks.get"
+                ]
+            },
+            "possible_fix": "In the fetchBlockAt method, before accessing locatedBlocks.get(targetBlockIdx), add a check to ensure targetBlockIdx is within the bounds of the locatedBlocks array. If it is not, handle the error appropriately, possibly by logging a warning and returning a null or an error response."
+        }
+    },
+    {
+        "filename": "HDFS-17488.json",
+        "creation_time": "2024-04-22T08:10:29.000+0000",
+        "bug_report": {
+            "Title": "DN can fail IBRs with NPE when a volume is removed",
+            "Description": "The DataNode (DN) encounters a NullPointerException (NPE) when attempting to process Incremental Block Reports (IBRs) for blocks belonging to a volume that has already been removed. This occurs because the method notifyNamenodeBlock is called with a null storage reference, leading to pending IBRs that cannot be processed correctly.",
+            "StackTrace": [
+                "2024-04-22 15:46:33,422 [BP-1842952724-10.22.68.249-1713771988830 heartbeating to localhost/127.0.0.1:64977] ERROR datanode.DataNode (BPServiceActor.java:run(922)) - Exception in BPOfferService for Block pool BP-1842952724-10.22.68.249-1713771988830 (Datanode Uuid 1659ffaf-1a80-4a8e-a542-643f6bd97ed4) service to localhost/127.0.0.1:64977",
+                "java.lang.NullPointerException",
+                "at org.apache.hadoop.hdfs.protocolPB.DatanodeProtocolClientSideTranslatorPB.blockReceivedAndDeleted(DatanodeProtocolClientSideTranslatorPB.java:246)",
+                "at org.apache.hadoop.hdfs.server.datanode.IncrementalBlockReportManager.sendIBRs(IncrementalBlockReportManager.java:218)",
+                "at org.apache.hadoop.hdfs.server.datanode.BPServiceActor.offerService(BPServiceActor.java:749)",
+                "at org.apache.hadoop.hdfs.server.datanode.BPServiceActor.run(BPServiceActor.java:920)",
+                "at java.lang.Thread.run(Thread.java:748)"
+            ],
+            "RootCause": "The root cause of the NPE is that the notifyNamenodeBlock method is invoked with a storage reference that is null, which happens when the volume associated with the block has already been removed. This leads to the IBRs being sent with incomplete information.",
+            "StepsToReproduce": [
+                "1. Start the DataNode service.",
+                "2. Remove a volume while the DataNode is processing blocks.",
+                "3. Trigger the Incremental Block Report process.",
+                "4. Observe the logs for NullPointerException."
+            ],
+            "ExpectedBehavior": "The DataNode should handle the removal of volumes gracefully and not attempt to process IBRs for blocks associated with removed volumes.",
+            "ObservedBehavior": "The DataNode throws a NullPointerException when trying to process IBRs for blocks belonging to a removed volume, causing the service to fail.",
+            "Suggestions": "Implement a check in the notifyNamenodeBlock method to ensure that the storage reference is not null before proceeding with the block reporting. Additionally, handle the case where a volume is removed during the IBR process to prevent NPEs.",
+            "problem_location": {
+                "files": [
+                    "BPServiceActor.java",
+                    "IncrementalBlockReportManager.java",
+                    "DatanodeProtocolClientSideTranslatorPB.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.hdfs.server.datanode.BPServiceActor",
+                    "org.apache.hadoop.hdfs.server.datanode.IncrementalBlockReportManager",
+                    "org.apache.hadoop.hdfs.protocolPB.DatanodeProtocolClientSideTranslatorPB"
+                ],
+                "methods": [
+                    "BPServiceActor.offerService",
+                    "IncrementalBlockReportManager.sendIBRs",
+                    "DatanodeProtocolClientSideTranslatorPB.blockReceivedAndDeleted"
+                ]
+            },
+            "possible_fix": "In the notifyNamenodeBlock method, add a null check for the storage variable before proceeding with the block reporting. For example:\n\nprivate void notifyNamenodeBlock(ExtendedBlock block, BlockStatus status,\n    String delHint, String storageUuid, boolean isOnTransientStorage) {\n  checkBlock(block);\n  final ReceivedDeletedBlockInfo info = new ReceivedDeletedBlockInfo(\n      block.getLocalBlock(), status, delHint);\n  final DatanodeStorage storage = dn.getFSDataset().getStorage(storageUuid);\n\n  if (storage == null) {\n    LOG.warn(\"Storage for UUID {} is null, skipping block report for block {}.\", storageUuid, block);\n    return;\n  }\n\n  for (BPServiceActor actor : bpServices) {\n    actor.getIbrManager().notifyNamenodeBlock(info, storage,\n        isOnTransientStorage);\n  }\n}"
+        }
+    },
+    {
+        "filename": "HDFS-17824.json",
+        "creation_time": "2025-09-03T06:47:05.018+0000",
+        "bug_report": {
+            "Title": "Fix DataNode fails to start when dfs.datanode.directoryscan.threads set to 0 or negative value.",
+            "Description": "The DataNode fails to initialize when the configuration parameter {{dfs.datanode.directoryscan.threads}} is set to 0 or a negative value. This is due to the construction of a thread pool using Executors.newFixedThreadPool(threads), which throws a java.lang.IllegalArgumentException when the thread count is non-positive. The current implementation lacks validation for this configuration before attempting to create the thread pool, leading to a crash during startup.",
+            "StackTrace": [
+                "java.lang.IllegalArgumentException",
+                "at java.util.concurrent.ThreadPoolExecutor.<init>(ThreadPoolExecutor.java:1314)",
+                "at java.util.concurrent.ThreadPoolExecutor.<init>(ThreadPoolExecutor.java:1237)",
+                "at java.util.concurrent.Executors.newFixedThreadPool(Executors.java:151)",
+                "at org.apache.hadoop.hdfs.server.datanode.DirectoryScanner.<init>(DirectoryScanner.java:*)",
+                "at org.apache.hadoop.hdfs.server.datanode.DataNode.initDirectoryScanner(DataNode.java:*)",
+                "at org.apache.hadoop.hdfs.server.datanode.DataNode.initBlockPool(DataNode.java:1543)"
+            ],
+            "RootCause": "The root cause of the issue is the lack of validation for the configuration parameter {{dfs.datanode.directoryscan.threads}} before it is used to create a thread pool. When set to 0 or a negative value, it results in an IllegalArgumentException during the initialization of the DirectoryScanner.",
+            "StepsToReproduce": [
+                "1. Set the property dfs.datanode.directoryscan.threads to 0 or a negative value in hdfs-site.xml.",
+                "2. Start or restart the DataNode.",
+                "3. Observe the stack trace and process exit due to IllegalArgumentException."
+            ],
+            "ExpectedBehavior": "The system should handle non-positive values of {{dfs.datanode.directoryscan.threads}} gracefully, either by rejecting the configuration with a clear error message or by clamping the value to a safe default (\u22651) with a warning.",
+            "ObservedBehavior": "The DataNode startup aborts with an IllegalArgumentException during DirectoryScanner initialization, preventing the node from becoming available.",
+            "Suggestions": "Implement validation for the dfs.datanode.directoryscan.threads configuration parameter before creating the thread pool. If the value is non-positive, either throw a configuration error or set it to a default value of 1 with a warning.",
+            "problem_location": {
+                "files": [
+                    "hadoop-hdfs-project/hadoop-hdfs/src/main/java/org/apache/hadoop/hdfs/server/datanode/DataNode.java",
+                    "hadoop-hdfs-project/hadoop-hdfs/src/main/java/org/apache/hadoop/hdfs/server/datanode/DirectoryScanner.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.hdfs.server.datanode.DataNode",
+                    "org.apache.hadoop.hdfs.server.datanode.DirectoryScanner"
+                ],
+                "methods": [
+                    "DataNode.initDirectoryScanner",
+                    "DataNode.initBlockPool"
+                ]
+            },
+            "possible_fix": "Add a validation check in the initDirectoryScanner method to ensure that the value of dfs.datanode.directoryscan.threads is greater than 0 before creating the thread pool. If the value is invalid, log a warning and either throw an exception or set it to a default value of 1."
+        }
+    }
+]

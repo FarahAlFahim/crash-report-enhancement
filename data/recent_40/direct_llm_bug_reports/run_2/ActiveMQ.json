@@ -1,0 +1,254 @@
+[
+    {
+        "filename": "AMQ-9430.json",
+        "creation_time": "2024-01-31T14:28:18.000+0000",
+        "bug_report": {
+            "Title": "ActiveMQ 5.18.3 (Classic) and Java 17: runtimeConfigurationPlugin causes ClassNotFoundException",
+            "Description": "When upgrading from Java 8 to Java 17, the ActiveMQ runtimeConfigurationPlugin fails to load the configuration due to a ClassNotFoundException for 'com.sun.xml.internal.bind.v2.ContextFactory'. This issue arises when invoking the JMX operation 'updateNow' on the RuntimeConfiguration plugin, which attempts to parse the 'activemq.xml' configuration file using JAXB. The absence of the JAXB API in Java 9 and later versions leads to this failure.",
+            "StackTrace": [
+                "javax.xml.bind.JAXBException: null",
+                "at javax.xml.bind.ContextFinder.newInstance(ContextFinder.java:241) ~[jaxb-api-2.2.11.jar:?]",
+                "at javax.xml.bind.ContextFinder.find(ContextFinder.java:477) ~[jaxb-api-2.2.11.jar:?]",
+                "at javax.xml.bind.JAXBContext.newInstance(JAXBContext.java:656) ~[jaxb-api-2.2.11.jar:?]",
+                "at javax.xml.bind.JAXBContext.newInstance(JAXBContext.java:599) ~[jaxb-api-2.2.11.jar:?]",
+                "at org.apache.activemq.plugin.RuntimeConfigurationBroker.loadConfiguration(RuntimeConfigurationBroker.java:176) ~[activemq-runtime-config-5.18.3.jar:5.18.3]",
+                "at org.apache.activemq.plugin.RuntimeConfigurationBroker.applyModifications(RuntimeConfigurationBroker.java:141) ~[activemq-runtime-config-5.18.3.jar:5.18.3]",
+                "at org.apache.activemq.plugin.RuntimeConfigurationBroker.updateNow(RuntimeConfigurationBroker.java:113) ~[activemq-runtime-config-5.18.3.jar:5.18.3]",
+                "at org.apache.activemq.plugin.jmx.RuntimeConfigurationView.updateNow(RuntimeConfigurationView.java:53) ~[activemq-runtime-config-5.18.3.jar:5.18.3]",
+                "Caused by: java.lang.ClassNotFoundException: com.sun.xml.internal.bind.v2.ContextFactory"
+            ],
+            "RootCause": "The root cause of the issue is the absence of the JAXB API in Java 9 and later versions, which leads to a ClassNotFoundException when attempting to load JAXB classes that were previously included in Java 8.",
+            "StepsToReproduce": [
+                "Extract the ActiveMQ package to a Linux host using 'tar xvf apache-activemq-5.18.3-bin.tar'.",
+                "Add the runtimeConfigurationPlugin to the activemq.xml configuration file.",
+                "Set the start attribute of the broker tag to 'false'.",
+                "Start ActiveMQ using 'activemq start'.",
+                "Connect to the ActiveMQ instance with jconsole and invoke the 'updateNow' operation."
+            ],
+            "ExpectedBehavior": "The configuration should be successfully updated without any exceptions, and the system should reflect the changes made in the activemq.xml file.",
+            "ObservedBehavior": "A ClassNotFoundException is thrown when attempting to invoke the 'updateNow' operation, indicating that the JAXB context cannot be created due to missing classes.",
+            "Suggestions": "To resolve this issue, include the JAXB API as a dependency in your project. This can be done by adding the appropriate JAXB implementation (e.g., 'javax.xml.bind:jaxb-api' and 'org.glassfish.jaxb:jaxb-runtime') to your build configuration.",
+            "problem_location": {
+                "files": [
+                    "activemq-runtime-config/src/main/java/org/apache/activemq/plugin/jmx/RuntimeConfigurationView.java",
+                    "activemq-runtime-config/src/main/java/org/apache/activemq/plugin/RuntimeConfigurationBroker.java"
+                ],
+                "classes": [
+                    "org.apache.activemq.plugin.jmx.RuntimeConfigurationView",
+                    "org.apache.activemq.plugin.RuntimeConfigurationBroker"
+                ],
+                "methods": [
+                    "RuntimeConfigurationView.updateNow",
+                    "RuntimeConfigurationBroker.loadConfiguration",
+                    "RuntimeConfigurationBroker.applyModifications",
+                    "RuntimeConfigurationBroker.updateNow"
+                ]
+            },
+            "possible_fix": "Add the following dependencies to your project to include JAXB support:\n\n```xml\n<dependency>\n    <groupId>javax.xml.bind</groupId>\n    <artifactId>jaxb-api</artifactId>\n    <version>2.3.1</version>\n</dependency>\n<dependency>\n    <groupId>org.glassfish.jaxb</groupId>\n    <artifactId>jaxb-runtime</artifactId>\n    <version>2.3.1</version>\n</dependency>\n```"
+        }
+    },
+    {
+        "filename": "AMQ-9473.json",
+        "creation_time": "2024-04-09T05:33:01.000+0000",
+        "bug_report": {
+            "Title": "Client SSL Socket configuration fails while settings parameters",
+            "Description": "The client connection creation fails when attempting to set socket parameters such as 'enabledProtocols' and 'tcpNoDelay'. The issue arises due to an InaccessibleObjectException when trying to access the setEnabledProtocols method of the SSLSocketImpl class, which is not exported to the unnamed module. This prevents the application from configuring SSL socket parameters correctly.",
+            "StackTrace": [
+                "java.lang.reflect.InaccessibleObjectException: Unable to make public void sun.security.ssl.SSLSocketImpl.setEnabledProtocols(java.lang.String[]) accessible: module java.base does not \"exports sun.security.ssl\" to unnamed module @48f2bd5b",
+                "at java.lang.reflect.AccessibleObject.throwInaccessibleObjectException(AccessibleObject.java:391)",
+                "at java.lang.reflect.AccessibleObject.checkCanSetAccessible(AccessibleObject.java:367)",
+                "at java.lang.reflect.AccessibleObject.checkCanSetAccessible(AccessibleObject.java:315)",
+                "at java.lang.reflect.Method.checkCanSetAccessible(Method.java:203)",
+                "at java.lang.reflect.Method.setAccessible(Method.java:197)",
+                "at org.apache.activemq.util.IntrospectionSupport.setProperty(IntrospectionSupport.java:184)",
+                "at org.apache.activemq.util.IntrospectionSupport.setProperties(IntrospectionSupport.java:155)",
+                "at org.apache.activemq.transport.tcp.TcpTransport.initialiseSocket(TcpTransport.java:449)",
+                "at org.apache.activemq.transport.tcp.SslTransport.initialiseSocket(SslTransport.java:137)",
+                "at org.apache.activemq.transport.tcp.TcpTransport.connect(TcpTransport.java:542)",
+                "at org.apache.activemq.transport.tcp.TcpTransport.doStart(TcpTransport.java:488)",
+                "at org.apache.activemq.util.ServiceSupport.start(ServiceSupport.java:55)",
+                "at org.apache.activemq.transport.AbstractInactivityMonitor.start(AbstractInactivityMonitor.java:172)",
+                "at org.apache.activemq.transport.InactivityMonitor.start(InactivityMonitor.java:52)",
+                "at org.apache.activemq.transport.TransportFilter.start(TransportFilter.java:64)",
+                "at org.apache.activemq.transport.WireFormatNegotiator.start(WireFormatNegotiator.java:72)",
+                "at org.apache.activemq.transport.TransportFilter.start(TransportFilter.java:64)",
+                "at org.apache.activemq.transport.TransportFilter.start(TransportFilter.java:64)",
+                "at org.apache.activemq.ActiveMQConnectionFactory.createActiveMQConnection(ActiveMQConnectionFactory.java:399)",
+                "at org.apache.activemq.ActiveMQConnectionFactory.createActiveMQConnection(ActiveMQConnectionFactory.java:349)",
+                "at org.apache.activemq.ActiveMQConnectionFactory.createConnection(ActiveMQConnectionFactory.java:245)",
+                "at test.ActiveMQClientSSLSocketParameter.main(ActiveMQClientSSLSocketParameter.java:25)"
+            ],
+            "RootCause": "The root cause of the issue is that the method setEnabledProtocols of the SSLSocketImpl class is not accessible due to Java's module system restrictions. The IntrospectionSupport class attempts to set this property using reflection, but it fails because the necessary module does not export the required package.",
+            "StepsToReproduce": [
+                "Create a dummy server socket on port 12345.",
+                "Start a thread to accept connections on the server socket.",
+                "Attempt to create an ActiveMQSslConnectionFactory with the URL 'ssl://127.0.0.1:12345?socket.enabledProtocols=TLSv1.3'.",
+                "Call createConnection on the factory."
+            ],
+            "ExpectedBehavior": "The client should successfully create a connection with the specified SSL socket parameters without throwing an exception.",
+            "ObservedBehavior": "An InaccessibleObjectException is thrown, preventing the setting of SSL socket parameters.",
+            "Suggestions": "Modify the IntrospectionSupport.setProperty method to handle SSL socket parameters correctly by checking if the target is an instance of SSLSocket and adjusting the access accordingly.",
+            "problem_location": {
+                "files": [
+                    "activemq-client/src/main/java/org/apache/activemq/util/IntrospectionSupport.java",
+                    "activemq-client/src/main/java/org/apache/activemq/transport/tcp/TcpTransport.java"
+                ],
+                "classes": [
+                    "org.apache.activemq.util.IntrospectionSupport",
+                    "org.apache.activemq.transport.tcp.TcpTransport"
+                ],
+                "methods": [
+                    "IntrospectionSupport.setProperty",
+                    "TcpTransport.initialiseSocket"
+                ]
+            },
+            "possible_fix": "In the IntrospectionSupport.setProperty method, add a check for SSLSocket instances and adjust the class reference accordingly:\n\n```java\nif (target instanceof javax.net.ssl.SSLSocket) {\n    clazz = javax.net.ssl.SSLSocket.class;\n}\n```"
+        }
+    },
+    {
+        "filename": "AMQ-9481.json",
+        "creation_time": "2024-04-15T03:37:00.000+0000",
+        "bug_report": {
+            "Title": "Concurrent access error attempting to consume messages via REST API in 5.18.2 or higher",
+            "Description": "The issue arises when attempting to consume messages from a queue via the REST API after upgrading to version 5.18.2 or higher. The initial request succeeds or times out as expected, but subsequent requests fail with a 'Concurrent access to consumer is not supported' error. This indicates that the system is not handling concurrent requests to the same consumer correctly, leading to a ServletException.",
+            "StackTrace": [
+                "Invoke-WebRequest : HTTP ERROR 500 AsyncContext timeout",
+                "URI:/api/message/TestQueue",
+                "STATUS:500",
+                "MESSAGE:AsyncContext timeout",
+                "SERVLET:MessageServlet",
+                "javax.servlet.ServletException: Concurrent access to consumer is not supported",
+                "at org.apache.activemq.web.MessageServlet.doMessages(MessageServlet.java:196)",
+                "at org.apache.activemq.web.MessageServlet.doGet(MessageServlet.java:170)"
+            ],
+            "RootCause": "The root cause of the issue is that the MessageServlet does not allow concurrent access to the same consumer. When the first request is made, it successfully acquires the consumer, but subsequent requests are blocked due to the consumer already being in use, resulting in a ServletException.",
+            "StepsToReproduce": [
+                "1. Start the broker with version 5.18.2 or higher.",
+                "2. Execute the PowerShell script to download a file from the queue.",
+                "3. Observe that the first request succeeds or times out.",
+                "4. Execute the PowerShell script again to download a file from the queue.",
+                "5. Observe the error 'Concurrent access to consumer is not supported'."
+            ],
+            "ExpectedBehavior": "The system should allow multiple requests to consume messages from the queue without throwing a concurrent access error.",
+            "ObservedBehavior": "The system throws a 'Concurrent access to consumer is not supported' error on subsequent requests after the first request is made.",
+            "Suggestions": "Consider modifying the consumer management logic to allow for concurrent access or implement a queuing mechanism for requests that attempt to access the same consumer.",
+            "problem_location": {
+                "files": [
+                    "activemq-web/src/main/java/org/apache/activemq/web/MessageServlet.java"
+                ],
+                "classes": [
+                    "org.apache.activemq.web.MessageServlet"
+                ],
+                "methods": [
+                    "MessageServlet.doGet",
+                    "MessageServlet.doMessages"
+                ]
+            },
+            "possible_fix": "Modify the doMessages method to handle concurrent requests more gracefully. One approach could be to implement a locking mechanism or a queue for requests that need to access the same consumer, allowing them to be processed sequentially."
+        }
+    },
+    {
+        "filename": "AMQ-9504.json",
+        "creation_time": "2024-05-21T21:31:41.000+0000",
+        "bug_report": {
+            "Title": "Broker failure on restart with Multi KahaDB persistence adapter using wildcard and per destination filtered adapters",
+            "Description": "The issue arises when using a Multi KahaDB persistence adapter configured with both a wildcard filtered adapter and a per destination filtered adapter. Upon the broker's restart, the wildcard adapter creates a KahaDBPersistenceAdapter for the wildcard topic, and the per destination adapter attempts to create another KahaDBPersistenceAdapter for the same topic. This leads to a conflict during JMX MBean registration, resulting in an InstanceAlreadyExistsException.",
+            "StackTrace": [
+                "[INFO] Running org.apache.activemq.bugs.MultiKahaDBMultipleFilteredAdapterTest",
+                "[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 16.20 s <<< FAILURE! \u2013 in org.apache.activemq.bugs.MultiKahaDBMultipleFilteredAdapterTest",
+                "[ERROR] org.apache.activemq.bugs.MultiKahaDBMultipleFilteredAdapterTest.testTopicWildcardAndPerDestinationFilteredAdapter \u2013 Time elapsed: 11.08 s <<< ERROR!",
+                "javax.management.InstanceAlreadyExistsException: org.apache.activemq:type=Broker,brokerName=localhost,service=PersistenceAdapter,instanceName=KahaDBPersistenceAdapter[/mnt/c/Users/ritesh.adval/work/external-repos/activemq/activemq-unit-tests/target/activemq-data/mKahaDB/topic#3a#2f#2f#3e_Index_/mnt/c/Users/ritesh.adval/work/external-repos/activemq/activemq-unit-tests/target/activemq-data/mKahaDB/topic#3a#2f#2f#3e|#3a#2f#2f#3e_Index_/mnt/c/Users/ritesh.adval/work/external-repos/activemq/activemq-unit-tests/target/activemq-data/mKahaDB/topic#3a#2f#2f#3e]",
+                "at java.management/com.sun.jmx.mbeanserver.Repository.addMBean(Repository.java:436)",
+                "at java.management/com.sun.jmx.interceptor.DefaultMBeanServerInterceptor.registerWithRepository(DefaultMBeanServerInterceptor.java:1855)",
+                "at java.management/com.sun.jmx.interceptor.DefaultMBeanServerInterceptor.registerDynamicMBean(DefaultMBeanServerInterceptor.java:955)",
+                "at java.management/com.sun.jmx.interceptor.DefaultMBeanServerInterceptor.registerObject(DefaultMBeanServerInterceptor.java:890)",
+                "at java.management/com.sun.jmx.interceptor.DefaultMBeanServerInterceptor.registerMBean(DefaultMBeanServerInterceptor.java:320)",
+                "at java.management/com.sun.jmx.mbeanserver.JmxMBeanServer.registerMBean(JmxMBeanServer.java:522)",
+                "at org.apache.activemq.broker.jmx.ManagementContext.registerMBean(ManagementContext.java:415)",
+                "at org.apache.activemq.broker.jmx.AnnotatedMBean.registerMBean(AnnotatedMBean.java:93)",
+                "at org.apache.activemq.store.kahadb.KahaDBPersistenceAdapter.doStart(KahaDBPersistenceAdapter.java:251)",
+                "at org.apache.activemq.util.ServiceSupport.start(ServiceSupport.java:55)",
+                "at org.apache.activemq.store.kahadb.MultiKahaDBPersistenceAdapter.doStart(MultiKahaDBPersistenceAdapter.java:381)",
+                "at org.apache.activemq.util.ServiceSupport.start(ServiceSupport.java:55)",
+                "at org.apache.activemq.broker.BrokerService.doStartPersistenceAdapter(BrokerService.java:681)",
+                "at org.apache.activemq.broker.BrokerService.startPersistenceAdapter(BrokerService.java:663)",
+                "at org.apache.activemq.broker.BrokerService.start(BrokerService.java:627)",
+                "at org.apache.activemq.bugs.MultiKahaDBMultipleFilteredAdapterTest.testTopicWildcardAndPerDestinationFilteredAdapter(MultiKahaDBMultipleFilteredAdapterTest.java:76)"
+            ],
+            "RootCause": "The root cause of the issue is that the Multi KahaDB persistence adapter does not check for existing KahaDBPersistenceAdapters before attempting to create a new one for the same destination directory during the broker's restart. This leads to a conflict in JMX MBean registration.",
+            "StepsToReproduce": [
+                "Configure the broker with a Multi KahaDB persistence adapter using both a wildcard filtered adapter and a per destination filtered adapter.",
+                "Start the broker.",
+                "Create at least one topic that uses the wildcard filtered adapter.",
+                "Restart the broker."
+            ],
+            "ExpectedBehavior": "The broker should restart without errors, and the KahaDBPersistenceAdapters should be registered correctly without conflicts.",
+            "ObservedBehavior": "Upon restarting the broker, an InstanceAlreadyExistsException is thrown due to multiple KahaDBPersistenceAdapters being created for the same topic.",
+            "Suggestions": "Implement a check in the MultiKahaDBPersistenceAdapter to verify if a KahaDBPersistenceAdapter already exists for a given destination directory before creating a new one.",
+            "problem_location": {
+                "files": [
+                    "activemq-kahadb-store/src/main/java/org/apache/activemq/store/kahadb/KahaDBPersistenceAdapter.java",
+                    "activemq-kahadb-store/src/main/java/org/apache/activemq/store/kahadb/MultiKahaDBPersistenceAdapter.java"
+                ],
+                "classes": [
+                    "org.apache.activemq.store.kahadb.KahaDBPersistenceAdapter",
+                    "org.apache.activemq.store.kahadb.MultiKahaDBPersistenceAdapter"
+                ],
+                "methods": [
+                    "KahaDBPersistenceAdapter.doStart",
+                    "MultiKahaDBPersistenceAdapter.doStart"
+                ]
+            },
+            "possible_fix": "In the MultiKahaDBPersistenceAdapter.doStart method, add a check to see if a KahaDBPersistenceAdapter already exists for the destination directory before calling findAndRegisterExistingAdapters. This can prevent the creation of duplicate adapters and avoid the JMX registration conflict."
+        }
+    },
+    {
+        "filename": "AMQ-9780.json",
+        "creation_time": "2025-10-06T17:44:41.000+0000",
+        "bug_report": {
+            "Title": "KahaDB error while recovering topics with no pending acks and TRACE logging enabled",
+            "Description": "A NullPointerException occurs during the checkpoint update process in KahaDB when attempting to recover topics that have no pending acknowledgments. This issue arises specifically when TRACE logging is enabled and there are a large number of KahaDB log files (5,000+) involved. The error indicates that the 'pendingAcks' variable is null, which leads to the failure of the checkpoint process.",
+            "StackTrace": [
+                "ERROR | Checkpoint failed | ActiveMQ Journal Checkpoint Worker",
+                "java.lang.NullPointerException: Cannot invoke \"org.apache.activemq.store.kahadb.disk.util.SequenceSet.rangeSize()\" because \"pendingAcks\" is null",
+                "at org.apache.activemq.store.kahadb.MessageDatabase.checkpointUpdate(MessageDatabase.java:1969) ~[activemq-kahadb-store-5.18.3.jar:5.18.3]",
+                "at org.apache.activemq.store.kahadb.MessageDatabase$18.execute(MessageDatabase.java:1793) ~[activemq-kahadb-store-5.18.3.jar:5.18.3]",
+                "at org.apache.activemq.store.kahadb.MessageDatabase$18.execute(MessageDatabase.java:1790) ~[activemq-kahadb-store-5.18.3.jar:5.18.3]",
+                "at org.apache.activemq.store.kahadb.disk.page.Transaction.execute(Transaction.java:810) ~[activemq-kahadb-store-5.18.3.jar:5.18.3]",
+                "at org.apache.activemq.store.kahadb.MessageDatabase.checkpointUpdate(MessageDatabase.java:1790) ~[activemq-kahadb-store-5.18.3.jar:5.18.3]",
+                "at org.apache.activemq.store.kahadb.MessageDatabase.checkpointCleanup(MessageDatabase.java:1105) ~[activemq-kahadb-store-5.18.3.jar:5.18.3]",
+                "at org.apache.activemq.store.kahadb.MessageDatabase$CheckpointRunner.run(MessageDatabase.java:441) ~[activemq-kahadb-store-5.18.3.jar:5.18.3]",
+                "at java.util.concurrent.Executors$RunnableAdapter.call(Unknown Source) ~[?:?]",
+                "at java.util.concurrent.FutureTask.runAndReset(Unknown Source) ~[?:?]",
+                "at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(Unknown Source) ~[?:?]",
+                "at java.util.concurrent.ThreadPoolExecutor.runWorker(Unknown Source) ~[?:?]",
+                "at java.util.concurrent.ThreadPoolExecutor$Worker.run(Unknown Source) ~[?:?]",
+                "at java.lang.Thread.run(Unknown Source) ~[?:?]"
+            ],
+            "RootCause": "The root cause of the issue is that the 'pendingAcks' variable is null when the method 'checkpointUpdate' is called. This occurs during the processing of subscriptions in the 'checkpointUpdate' method, specifically when trying to access the acknowledgment positions for a subscription that does not exist or has not been initialized properly.",
+            "StepsToReproduce": [
+                "1. Enable TRACE logging in the KahaDB configuration.",
+                "2. Create a scenario with 5,000+ KahaDB log files holding topic messages.",
+                "3. Attempt to recover topics with no pending acknowledgments."
+            ],
+            "ExpectedBehavior": "The system should successfully recover topics without throwing a NullPointerException, even when there are no pending acknowledgments.",
+            "ObservedBehavior": "The system throws a NullPointerException during the checkpoint update process, preventing successful recovery of topics.",
+            "Suggestions": "Ensure that the 'pendingAcks' variable is properly initialized before it is accessed. This may involve adding null checks or initializing the variable in cases where there are no pending acknowledgments.",
+            "problem_location": {
+                "files": [
+                    "activemq-kahadb-store/src/main/java/org/apache/activemq/store/kahadb/MessageDatabase.java",
+                    "activemq-kahadb-store/src/main/java/org/apache/activemq/store/kahadb/disk/page/Transaction.java"
+                ],
+                "classes": [
+                    "org.apache.activemq.store.kahadb.MessageDatabase",
+                    "org.apache.activemq.store.kahadb.disk.page.Transaction"
+                ],
+                "methods": [
+                    "MessageDatabase.checkpointUpdate",
+                    "Transaction.execute"
+                ]
+            },
+            "possible_fix": "In the 'checkpointUpdate' method of the 'MessageDatabase' class, add a null check for 'pendingAcks' before invoking 'pendingAcks.rangeSize()'. For example:\n\nif (pendingAcks != null) {\n    // existing logic\n} else {\n    // handle the case where pendingAcks is null\n}"
+        }
+    }
+]

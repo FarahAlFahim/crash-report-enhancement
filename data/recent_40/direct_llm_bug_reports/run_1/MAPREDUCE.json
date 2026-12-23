@@ -1,0 +1,88 @@
+[
+    {
+        "filename": "MAPREDUCE-7506.json",
+        "creation_time": "2025-06-11T03:33:57.000+0000",
+        "bug_report": {
+            "Title": "Fix Jobhistoryserver UI - WebAppException controller for jobhistory not found",
+            "Description": "After upgrading Jersey, the Job History Server UI is returning 404 errors for the endpoints '/ws/v1/history' and '/jobhistory'. The root cause appears to be that the router is unable to find the appropriate controller for these paths, leading to a WebAppException being thrown.",
+            "StackTrace": [
+                "org.apache.hadoop.yarn.webapp.WebAppException: /v1/history: controller for v1 not found",
+                "at org.apache.hadoop.yarn.webapp.Router.resolveDefault(Router.java:247)",
+                "at org.apache.hadoop.yarn.webapp.Router.resolve(Router.java:155)",
+                "at org.apache.hadoop.yarn.webapp.Dispatcher.service(Dispatcher.java:152)",
+                "at javax.servlet.http.HttpServlet.service(HttpServlet.java:790)",
+                "at com.google.inject.servlet.ServletDefinition.doServiceImpl(ServletDefinition.java:290)",
+                "at com.google.inject.servlet.ServletDefinition.doService(ServletDefinition.java:280)",
+                "at com.google.inject.servlet.ServletDefinition.service(ServletDefinition.java:184)",
+                "at com.google.inject.servlet.ManagedServletPipeline.service(ManagedServletPipeline.java:89)",
+                "at com.google.inject.servlet.FilterChainInvocation.doFilter(FilterChainInvocation.java:85)",
+                "at com.google.inject.servlet.ManagedFilterPipeline.dispatch(ManagedFilterPipeline.java:121)",
+                "at org.eclipse.jetty.servlet.FilterHolder.doFilter(FilterHolder.java:193)",
+                "at org.eclipse.jetty.servlet.ServletHandler$Chain.doFilter(ServletHandler.java:1626)",
+                "at org.apache.hadoop.http.lib.StaticUserWebFilter$StaticUserFilter.doFilter(StaticUserWebFilter.java:110)",
+                "at org.eclipse.jetty.servlet.FilterHolder.doFilter(FilterHolder.java:193)",
+                "at org.eclipse.jetty.servlet.ServletHandler$Chain.doFilter(ServletHandler.java:1626)",
+                "at org.apache.hadoop.http.HttpServer2$QuotingInputFilter.doFilter(HttpServer2.java:1922)",
+                "at org.eclipse.jetty.servlet.FilterHolder.doFilter(FilterHolder.java:193)",
+                "at org.eclipse.jetty.servlet.ServletHandler$Chain.doFilter(ServletHandler.java:1626)",
+                "at org.eclipse.jetty.servlet.ServletHandler.doHandle(ServletHandler.java:552)",
+                "at org.eclipse.jetty.server.handler.ScopedHandler.handle(ScopedHandler.java:143)",
+                "at org.eclipse.jetty.security.SecurityHandler.handle(SecurityHandler.java:600)",
+                "at org.eclipse.jetty.server.handler.HandlerWrapper.handle(HandlerWrapper.java:127)",
+                "at org.eclipse.jetty.server.handler.ScopedHandler.nextHandle(ScopedHandler.java:235)",
+                "at org.eclipse.jetty.server.session.SessionHandler.doHandle(SessionHandler.java:1624)",
+                "at org.eclipse.jetty.server.handler.ScopedHandler.nextHandle(ScopedHandler.java:233)",
+                "at org.eclipse.jetty.server.handler.ContextHandler.doHandle(ContextHandler.java:1440)",
+                "at org.eclipse.jetty.server.handler.ScopedHandler.nextScope(ScopedHandler.java:188)",
+                "at org.eclipse.jetty.servlet.ServletHandler.doScope(ServletHandler.java:505)",
+                "at org.eclipse.jetty.server.session.SessionHandler.doScope(SessionHandler.java:1594)",
+                "at org.eclipse.jetty.server.handler.ScopedHandler.nextScope(ScopedHandler.java:186)",
+                "at org.eclipse.jetty.server.handler.ContextHandler.doScope(ContextHandler.java:1355)",
+                "at org.eclipse.jetty.server.handler.HandlerCollection.handle(HandlerCollection.java:146)",
+                "at org.eclipse.jetty.server.handler.StatisticsHandler.handle(StatisticsHandler.java:181)",
+                "at org.eclipse.jetty.server.handler.HandlerWrapper.handle(HandlerWrapper.java:127)",
+                "at org.eclipse.jetty.server.Server.handle(Server.java:516)",
+                "at org.eclipse.jetty.server.HttpChannel.lambda$handle$1(HttpChannel.java:487)",
+                "at org.eclipse.jetty.server.HttpChannel.dispatch(HttpChannel.java:732)",
+                "at org.eclipse.jetty.server.HttpChannel.handle(HttpChannel.java:479)",
+                "at org.eclipse.jetty.server.HttpConnection.onFillable(HttpConnection.java:277)",
+                "at org.eclipse.jetty.io.AbstractConnection$ReadCallback.succeeded(AbstractConnection.java:311)",
+                "at org.eclipse.jetty.io.FillInterest.fillable(FillInterest.java:105)",
+                "at org.eclipse.jetty.io.ChannelEndPoint$1.run(ChannelEndPoint.java:104)",
+                "at org.eclipse.jetty.util.thread.strategy.EatWhatYouKill.runTask(EatWhatYouKill.java:338)",
+                "at org.eclipse.jetty.util.thread.strategy.EatWhatYouKill.doProduce(EatWhatYouKill.java:315)",
+                "at org.eclipse.jetty.util.thread.strategy.EatWhatYouKill.tryProduce(EatWhatYouKill.java:173)",
+                "at org.eclipse.jetty.util.thread.strategy.EatWhatYouKill.run(EatWhatYouKill.java:131)",
+                "at org.eclipse.jetty.util.thread.ReservedThreadExecutor$ReservedThread.run(ReservedThreadExecutor.java:409)",
+                "at org.eclipse.jetty.util.thread.QueuedThreadPool.runJob(QueuedThreadPool.java:883)",
+                "at org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1034)",
+                "at java.base/java.lang.Thread.run(Thread.java:840)"
+            ],
+            "RootCause": "The router is unable to find the controller for the requested paths due to a missing or misconfigured route after the Jersey upgrade.",
+            "StepsToReproduce": [
+                "Upgrade Jersey to the latest version.",
+                "Access the Job History Server UI at 'http://localhost:19888/ws/v1/history'.",
+                "Access the Job History Server UI at 'http://localhost:19888/jobhistory'."
+            ],
+            "ExpectedBehavior": "The Job History Server UI should display the job history information without returning a 404 error.",
+            "ObservedBehavior": "The Job History Server UI returns a 404 error indicating that the controller for the requested path is not found.",
+            "Suggestions": "Check the routing configuration for the Job History Server and ensure that the necessary controllers are properly defined and registered.",
+            "problem_location": {
+                "files": [
+                    "Router.java",
+                    "Dispatcher.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.yarn.webapp.Router",
+                    "org.apache.hadoop.yarn.webapp.Dispatcher"
+                ],
+                "methods": [
+                    "Router.resolve",
+                    "Router.resolveDefault",
+                    "Dispatcher.service"
+                ]
+            },
+            "possible_fix": "Ensure that the controllers for the paths '/ws/v1/history' and '/jobhistory' are correctly defined and registered in the routing configuration. This may involve adding the appropriate controller classes or updating the routing logic in the Router class."
+        }
+    }
+]

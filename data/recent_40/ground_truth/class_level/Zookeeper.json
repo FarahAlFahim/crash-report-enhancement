@@ -1,0 +1,21 @@
+{
+    "ZOOKEEPER-4787.json": [
+        "org.apache.zookeeper.server.quorum.FastLeaderElection",
+        "org.apache.zookeeper.server.quorum.QuorumCnxManager"
+    ],
+    "ZOOKEEPER-4843.json": [
+        "org.apache.jute.BinaryInputArchive"
+    ],
+    "ZOOKEEPER-4940.json": [
+        "org.apache.zookeeper.common.ClientX509Util"
+    ],
+    "ZOOKEEPER-4972.json": [
+        "org.apache.zookeeper.metrics.prometheus.PrometheusMetricsProvider"
+    ],
+    "ZOOKEEPER-5012.json": [
+        "org.apache.zookeeper.server.quorum.QuorumPeer"
+    ],
+    "ZOOKEEPER-5045.json": [
+        "org.apache.zookeeper.common.X509Util"
+    ]
+}

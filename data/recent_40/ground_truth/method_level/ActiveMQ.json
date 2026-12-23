@@ -1,0 +1,22 @@
+{
+    "AMQ-9430.json": [
+        "activemq-runtime-config.src.main.java.org.apache.activemq.plugin.RuntimeConfigurationBroker.loadConfiguration"
+    ],
+    "AMQ-9473.json": [
+        "activemq-client.src.main.java.org.apache.activemq.util.IntrospectionSupport.setProperty",
+        "activemq-jms-pool.src.main.java.org.apache.activemq.jms.pool.IntrospectionSupport.setProperty"
+    ],
+    "AMQ-9481.json": [
+        "activemq-web.src.main.java.org.apache.activemq.web.async.AsyncServletRequest.onTimeout"
+    ],
+    "AMQ-9504.json": [
+        "activemq-kahadb-store.src.main.java.org.apache.activemq.store.kahadb.MultiKahaDBPersistenceAdapter.doStart",
+        "activemq-kahadb-store.src.main.java.org.apache.activemq.store.kahadb.MultiKahaDBPersistenceAdapter.setEntries",
+        "activemq-kahadb-store.src.main.java.org.apache.activemq.store.kahadb.MultiKahaDBPersistenceAdapter.findAndRegisterExistingAdapters",
+        "activemq-kahadb-store.src.main.java.org.apache.activemq.store.kahadb.MultiKahaDBPersistenceAdapter.accept"
+    ],
+    "AMQ-9780.json": [
+        "activemq-kahadb-store.src.main.java.org.apache.activemq.store.kahadb.MessageDatabase.visit",
+        "activemq-kahadb-store.src.main.java.org.apache.activemq.store.kahadb.MessageDatabase.checkpointUpdate"
+    ]
+}

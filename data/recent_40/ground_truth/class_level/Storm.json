@@ -1,0 +1,19 @@
+{
+    "STORM-4023.json": [
+        "org.apache.storm.messaging.netty.Login"
+    ],
+    "STORM-4055.json": [
+        "org.apache.storm.kafka.spout.KafkaSpout",
+        "org.apache.storm.kafka.spout.internal.ClientFactory",
+        "org.apache.storm.kafka.spout.internal.ClientFactoryDefault",
+        "org.apache.storm.kafka.spout.internal.ConsumerFactory",
+        "org.apache.storm.kafka.spout.internal.ConsumerFactoryDefault",
+        "org.apache.storm.kafka.spout.metrics2.KafkaOffsetMetricManager",
+        "org.apache.storm.kafka.spout.metrics2.KafkaOffsetPartitionMetrics",
+        "org.apache.storm.kafka.spout.trident.KafkaTridentSpoutCoordinator",
+        "org.apache.storm.kafka.spout.trident.KafkaTridentSpoutEmitter"
+    ],
+    "STORM-4069.json": [
+        "org.apache.storm.trident.topology.MasterBatchCoordinator"
+    ]
+}

@@ -1,0 +1,152 @@
+[
+    {
+        "filename": "STORM-4023.json",
+        "creation_time": "2024-01-23T16:34:24.000+0000",
+        "bug_report": {
+            "Title": "Background periodic Kerberos re-login should use same JAAS configuration as initial login",
+            "Description": "The background re-login mechanism in the Login class does not utilize the same JAAS configuration as the initial login. This leads to failures in refreshing the Kerberos Ticket Granting Ticket (TGT) due to the absence of a properly configured LoginModule. The reLogin method constructs a new LoginContext without the necessary Configuration, causing it to fall back to system defaults, which may not match the initial configuration used during the first login.",
+            "StackTrace": [
+                "ERROR [Refresh-TGT] org.apache.storm.messaging.netty.Login Could not refresh TGT for principal: <REDACTED>",
+                "javax.security.auth.login.LoginException: No LoginModules configured for StormClient",
+                "at java.base/javax.security.auth.login.LoginContext.init(LoginContext.java:267)",
+                "at java.base/javax.security.auth.login.LoginContext.<init>(LoginContext.java:385)",
+                "at org.apache.storm.messaging.netty.Login.reLogin(Login.java:409)",
+                "at org.apache.storm.messaging.netty.Login$1.run(Login.java:222)",
+                "at java.base/java.lang.Thread.run(Thread.java:829)"
+            ],
+            "RootCause": "The reLogin method does not pass the JAAS Configuration or the original callback handler to the new LoginContext, leading to a failure in finding the appropriate LoginModule.",
+            "StepsToReproduce": [
+                "Set up a Storm client with a valid JAAS configuration.",
+                "Allow the application to run until the background re-login attempts to refresh the TGT.",
+                "Observe the error logs indicating the failure to refresh the TGT."
+            ],
+            "ExpectedBehavior": "The background re-login should successfully refresh the TGT using the same JAAS configuration as the initial login, allowing continued communication with the Storm Nimbus.",
+            "ObservedBehavior": "The background re-login fails with a LoginException indicating that no LoginModules are configured, resulting in loss of communication with Storm.",
+            "Suggestions": "Update the reLogin method to accept and use the same JAAS Configuration and callback handler as the initial login. This will ensure that the re-login process is consistent with the initial authentication setup.",
+            "problem_location": {
+                "files": [
+                    "Login.java"
+                ],
+                "classes": [
+                    "org.apache.storm.messaging.netty.Login"
+                ],
+                "methods": [
+                    "Login.reLogin"
+                ]
+            },
+            "possible_fix": "Modify the reLogin method to include the original Configuration and callback handler when creating the new LoginContext. For example:\n\n```java\nlogin = new LoginContext(loginContextName, getSubject(), originalCallbackHandler, originalConfiguration);\n```"
+        }
+    },
+    {
+        "filename": "STORM-4055.json",
+        "creation_time": "2024-04-30T21:45:10.000+0000",
+        "bug_report": {
+            "Title": "ConcurrentModificationException on KafkaConsumer when running topology with Metrics Reporters",
+            "Description": "A ConcurrentModificationException is occurring in the topology due to the reuse of a KafkaConsumer instance between the KafkaSpout and the KafkaOffsetPartitionMetrics. This issue arises when multiple threads attempt to access the same KafkaConsumer instance, which is not thread-safe. The problem was introduced after upgrading to storm-kafka-client version 2.6.1, where the KafkaOffsetPartitionMetrics were added.",
+            "StackTrace": [
+                "java.util.ConcurrentModificationException: KafkaConsumer is not safe for multi-threaded access. currentThread(name: metrics-newRelicReporter-1-thread-1, id: 24) otherThread(id: 40)",
+                "at org.apache.kafka.clients.consumer.KafkaConsumer.acquire(KafkaConsumer.java:2484) ~[stormjar.jar:?]",
+                "at org.apache.kafka.clients.consumer.KafkaConsumer.acquireAndEnsureOpen(KafkaConsumer.java:2465) ~[stormjar.jar:?]",
+                "at org.apache.kafka.clients.consumer.KafkaConsumer.beginningOffsets(KafkaConsumer.java:2144) ~[stormjar.jar:?]",
+                "at org.apache.kafka.clients.consumer.KafkaConsumer.beginningOffsets(KafkaConsumer.java:2123) ~[stormjar.jar:?]",
+                "at org.apache.storm.kafka.spout.metrics2.KafkaOffsetPartitionMetrics.getBeginningOffsets(KafkaOffsetPartitionMetrics.java:181) ~[stormjar.jar:?]",
+                "at org.apache.storm.kafka.spout.metrics2.KafkaOffsetPartitionMetrics$2.getValue(KafkaOffsetPartitionMetrics.java:93) ~[stormjar.jar:?]",
+                "at org.apache.storm.kafka.spout.metrics2.KafkaOffsetPartitionMetrics$2.getValue(KafkaOffsetPartitionMetrics.java:90) ~[stormjar.jar:?]",
+                "at com.codahale.metrics.newrelic.transformer.GaugeTransformer.transform(GaugeTransformer.java:60) ~[stormjar.jar:?]",
+                "at com.codahale.metrics.newrelic.NewRelicReporter.lambda$transform$0(NewRelicReporter.java:154) ~[stormjar.jar:?]",
+                "at java.base/java.util.stream.ReferencePipeline$7$1.accept(Unknown Source) ~[?:?]",
+                "at java.base/java.util.Collections$UnmodifiableMap$UnmodifiableEntrySet.lambda$entryConsumer$0(Unknown Source) ~[?:?]",
+                "at java.base/java.util.TreeMap$EntrySpliterator.forEachRemaining(Unknown Source) ~[?:?]",
+                "at java.base/java.util.Collections$UnmodifiableMap$UnmodifiableEntrySet$UnmodifiableEntrySetSpliterator.forEachRemaining(Unknown Source) ~[?:?]",
+                "at java.base/java.util.stream.AbstractPipeline.copyInto(Unknown Source) ~[?:?]",
+                "at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(Unknown Source) ~[?:?]",
+                "at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(Unknown Source) ~[?:?]",
+                "at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(Unknown Source) ~[?:?]",
+                "at java.base/java.util.stream.AbstractPipeline.evaluate(Unknown Source) ~[?:?]",
+                "at java.base/java.util.stream.ReferencePipeline.forEach(Unknown Source) ~[?:?]",
+                "at java.base/java.util.stream.ReferencePipeline$7$1.accept(Unknown Source) ~[?:?]",
+                "at java.base/java.util.Spliterators$ArraySpliterator.forEachRemaining(Unknown Source) ~[?:?]",
+                "at java.base/java.util.stream.AbstractPipeline.copyInto(Unknown Source) ~[?:?]",
+                "at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(Unknown Source) ~[?:?]",
+                "at java.base/java.util.stream.ReduceOps$ReduceOp.evaluateSequential(Unknown Source) ~[?:?]",
+                "at java.base/java.util.stream.AbstractPipeline.evaluate(Unknown Source) ~[?:?]",
+                "at java.base/java.util.stream.ReferencePipeline.collect(Unknown Source) ~[?:?]",
+                "at com.codahale.metrics.newrelic.NewRelicReporter.report(NewRelicReporter.java:138) ~[stormjar.jar:?]",
+                "at com.codahale.metrics.ScheduledReporter.report(ScheduledReporter.java:243) ~[metrics-core-3.2.6.jar:3.2.6]",
+                "at com.codahale.metrics.ScheduledReporter$1.run(ScheduledReporter.java:182) [metrics-core-3.2.6.jar:3.2.6]",
+                "at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Unknown Source) [?:?]",
+                "at java.base/java.util.concurrent.FutureTask.runAndReset(Unknown Source) [?:?]",
+                "at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(Unknown Source) [?:?]",
+                "at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(Unknown Source) [?:?]",
+                "at java.base/java.lang.Thread.run(Unknown Source) [?:?]"
+            ],
+            "RootCause": "The root cause of the ConcurrentModificationException is the concurrent access to a single instance of KafkaConsumer by multiple threads, specifically between the KafkaSpout and the KafkaOffsetPartitionMetrics. KafkaConsumer is not designed for multi-threaded access, leading to this exception.",
+            "StepsToReproduce": [
+                "Configure a topology with a basic KafkaSpout.",
+                "Add a metrics reporter, such as ConsoleStormReporter or a custom one.",
+                "Run the topology and observe the logs for ConcurrentModificationException."
+            ],
+            "ExpectedBehavior": "The topology should run without throwing ConcurrentModificationException, allowing metrics to be reported without impacting the KafkaConsumer's functionality.",
+            "ObservedBehavior": "The topology throws ConcurrentModificationException, causing disruptions in the metrics reporting and potentially affecting the spout's operation.",
+            "Suggestions": "Consider using separate instances of KafkaConsumer for the KafkaSpout and the KafkaOffsetPartitionMetrics to avoid concurrent access issues. Alternatively, implement synchronization mechanisms to ensure thread safety.",
+            "problem_location": {
+                "files": [
+                    "KafkaSpout.java",
+                    "KafkaOffsetPartitionMetrics.java"
+                ],
+                "classes": [
+                    "org.apache.storm.kafka.spout.KafkaSpout",
+                    "org.apache.storm.kafka.spout.metrics2.KafkaOffsetPartitionMetrics"
+                ],
+                "methods": [
+                    "KafkaSpout.open",
+                    "KafkaOffsetPartitionMetrics.getBeginningOffsets"
+                ]
+            },
+            "possible_fix": "Modify the KafkaSpout and KafkaOffsetPartitionMetrics to use separate instances of KafkaConsumer. For example, in KafkaSpout.java, ensure that the consumer is not shared with the metrics class. This can be done by creating a new consumer instance in KafkaOffsetPartitionMetrics instead of using the one from KafkaSpout."
+        }
+    },
+    {
+        "filename": "STORM-4069.json",
+        "creation_time": "2024-08-09T17:49:32.000+0000",
+        "bug_report": {
+            "Title": "java.lang.ClassCastException for Trident-based Topology",
+            "Description": "The application encounters a ClassCastException during startup after upgrading to Storm version 2.6.3. The error occurs when the system attempts to cast an Integer to a Long in the MasterBatchCoordinator class, specifically in the getStoredCurrTransaction method. This issue arises due to a mismatch in expected data types when retrieving transaction data from the state.",
+            "StackTrace": [
+                "java.lang.ClassCastException: class java.lang.Integer cannot be cast to class java.lang.Long (java.lang.Integer and java.lang.Long are in module java.base of loader 'bootstrap')",
+                "at org.apache.storm.trident.topology.MasterBatchCoordinator.getStoredCurrTransaction(MasterBatchCoordinator.java:235) ~[storm-client-2.6.3.jar:2.6.3]",
+                "at org.apache.storm.trident.topology.MasterBatchCoordinator.open(MasterBatchCoordinator.java:87) ~[storm-client-2.6.3.jar:2.6.3]",
+                "at org.apache.storm.executor.spout.SpoutExecutor.init(SpoutExecutor.java:142) ~[storm-client-2.6.3.jar:2.6.3]",
+                "at org.apache.storm.executor.spout.SpoutExecutor.call(SpoutExecutor.java:152) ~[storm-client-2.6.3.jar:2.6.3]",
+                "at org.apache.storm.executor.spout.SpoutExecutor.call(SpoutExecutor.java:50) ~[storm-client-2.6.3.jar:2.6.3]",
+                "at org.apache.storm.utils.Utils$1.run(Utils.java:393) [storm-client-2.6.3.jar:2.6.3]",
+                "at java.base/java.lang.Thread.run(Thread.java:840) [?:?]"
+            ],
+            "RootCause": "The root cause of the issue is that the method getStoredCurrTransaction in MasterBatchCoordinator is attempting to cast an Integer value retrieved from the state to a Long, which is not valid and results in a ClassCastException.",
+            "StepsToReproduce": [
+                "Upgrade the Storm version to 2.6.3.",
+                "Start the topology that uses Trident.",
+                "Observe the startup logs for ClassCastException."
+            ],
+            "ExpectedBehavior": "The topology should start without errors, and the transactions should be correctly retrieved and processed.",
+            "ObservedBehavior": "The topology fails to start due to a ClassCastException when trying to cast an Integer to a Long.",
+            "Suggestions": "Ensure that the data types stored in the transactional state are consistent with the expected types in the code. Modify the getStoredCurrTransaction method to handle Integer values appropriately or ensure that only Long values are stored.",
+            "problem_location": {
+                "files": [
+                    "MasterBatchCoordinator.java",
+                    "SpoutExecutor.java"
+                ],
+                "classes": [
+                    "org.apache.storm.trident.topology.MasterBatchCoordinator",
+                    "org.apache.storm.executor.spout.SpoutExecutor"
+                ],
+                "methods": [
+                    "MasterBatchCoordinator.getStoredCurrTransaction",
+                    "MasterBatchCoordinator.open",
+                    "SpoutExecutor.init"
+                ]
+            },
+            "possible_fix": "Modify the getStoredCurrTransaction method to check the type of the retrieved value before casting. For example:\n\nprivate Long getStoredCurrTransaction() {\n    Long ret = INIT_TXID;\n    for (TransactionalState state : states) {\n        Object curr = state.getData(CURRENT_TX);\n        if (curr instanceof Long) {\n            if (((Long) curr).compareTo(ret) > 0) {\n                ret = (Long) curr;\n            }\n        } else if (curr instanceof Integer) {\n            // Handle Integer case if necessary, or log a warning\n        }\n    }\n    return ret;\n}"
+        }
+    }
+]

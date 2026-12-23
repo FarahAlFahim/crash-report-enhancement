@@ -1,0 +1,50 @@
+{
+    "HDFS-17298.json": [
+        "hadoop-hdfs-project.hadoop-hdfs.src.main.java.org.apache.hadoop.hdfs.server.datanode.BlockSender.BlockSender",
+        "hadoop-hdfs-project.hadoop-hdfs.src.main.java.org.apache.hadoop.hdfs.server.datanode.DataNode.handleBadBlock"
+    ],
+    "HDFS-17299.json": [
+        "hadoop-hdfs-project.hadoop-hdfs-client.src.main.java.org.apache.hadoop.hdfs.DataStreamer.getExcludedNodes",
+        "hadoop-hdfs-project.hadoop-hdfs-client.src.main.java.org.apache.hadoop.hdfs.DataStreamer.nextBlockOutputStream",
+        "hadoop-hdfs-project.hadoop-hdfs-client.src.main.java.org.apache.hadoop.hdfs.DataStreamer.run",
+        "hadoop-hdfs-project.hadoop-hdfs-client.src.main.java.org.apache.hadoop.hdfs.DataStreamer.setAccessToken",
+        "hadoop-hdfs-project.hadoop-hdfs-client.src.main.java.org.apache.hadoop.hdfs.DataStreamer.setupPipelineForAppendOrRecovery",
+        "hadoop-hdfs-project.hadoop-hdfs-client.src.main.java.org.apache.hadoop.hdfs.DataStreamer.setupPipelineInternal",
+        "hadoop-hdfs-project.hadoop-hdfs-client.src.main.java.org.apache.hadoop.hdfs.DataStreamer.transfer",
+        "hadoop-hdfs-project.hadoop-hdfs-client.src.main.java.org.apache.hadoop.hdfs.StripedDataStreamer.getErrorState",
+        "hadoop-hdfs-project.hadoop-hdfs-client.src.main.java.org.apache.hadoop.hdfs.StripedDataStreamer.getFollowingBlock",
+        "hadoop-hdfs-project.hadoop-hdfs-client.src.main.java.org.apache.hadoop.hdfs.StripedDataStreamer.nextBlockOutputStream",
+        "hadoop-hdfs-project.hadoop-hdfs-client.src.main.java.org.apache.hadoop.hdfs.StripedDataStreamer.peekFollowingBlock",
+        "hadoop-hdfs-project.hadoop-hdfs.src.main.java.org.apache.hadoop.hdfs.server.datanode.BlockReceiver.BlockReceiver",
+        "hadoop-hdfs-project.hadoop-hdfs.src.main.java.org.apache.hadoop.hdfs.server.datanode.fsdataset.FsDatasetSpi.checkBlock",
+        "hadoop-hdfs-project.hadoop-hdfs.src.main.java.org.apache.hadoop.hdfs.server.datanode.fsdataset.FsDatasetSpi.createTemporary",
+        "hadoop-hdfs-project.hadoop-hdfs.src.main.java.org.apache.hadoop.hdfs.server.datanode.fsdataset.impl.FsDatasetImpl.recoverClose",
+        "hadoop-hdfs-project.hadoop-hdfs-client.src.main.java.org.apache.hadoop.hdfs.DataStreamer.setPipeline",
+        "hadoop-hdfs-project.hadoop-hdfs-client.src.main.java.org.apache.hadoop.hdfs.StripedDataStreamer.setupPipelineInternal",
+        "hadoop-hdfs-project.hadoop-hdfs.src.main.java.org.apache.hadoop.hdfs.server.datanode.fsdataset.FsDatasetSpi.createRbw",
+        "hadoop-hdfs-project.hadoop-hdfs.src.main.java.org.apache.hadoop.hdfs.server.datanode.fsdataset.impl.FsDatasetImpl.createRbw"
+    ],
+    "HDFS-17354.json": [
+        "hadoop-hdfs-project.hadoop-hdfs-rbf.src.main.java.org.apache.hadoop.hdfs.server.federation.router.RouterRpcServer.RouterRpcServer",
+        "hadoop-hdfs-project.hadoop-hdfs-rbf.src.main.java.org.apache.hadoop.hdfs.server.federation.router.RouterRpcServer.clearStaleNamespacesInRouterStateIdContext"
+    ],
+    "HDFS-17455.json": [
+        "hadoop-hdfs-project.hadoop-hdfs-client.src.main.java.org.apache.hadoop.hdfs.DFSInputStream.blockSeekTo",
+        "hadoop-hdfs-project.hadoop-hdfs-client.src.main.java.org.apache.hadoop.hdfs.DFSInputStream.fetchBlockAt",
+        "hadoop-hdfs-project.hadoop-hdfs-client.src.main.java.org.apache.hadoop.hdfs.DFSClientFaultInjector.delayWhenRenewLeaseTimeout",
+        "hadoop-hdfs-project.hadoop-hdfs-client.src.main.java.org.apache.hadoop.hdfs.DFSClientFaultInjector.failCreateBlockReader"
+    ],
+    "HDFS-17488.json": [
+        "hadoop-hdfs-project.hadoop-hdfs.src.main.java.org.apache.hadoop.hdfs.server.datanode.BPOfferService.notifyNamenodeBlock",
+        "hadoop-hdfs-project.hadoop-hdfs.src.main.java.org.apache.hadoop.hdfs.server.datanode.DataNode.checkDiskError",
+        "hadoop-hdfs-project.hadoop-hdfs.src.main.java.org.apache.hadoop.hdfs.server.datanode.DataNodeFaultInjector.delayDiffRecord",
+        "hadoop-hdfs-project.hadoop-hdfs.src.main.java.org.apache.hadoop.hdfs.server.datanode.DirectoryScanner.shutdown",
+        "hadoop-hdfs-project.hadoop-hdfs.src.main.java.org.apache.hadoop.hdfs.server.datanode.fsdataset.impl.FsDatasetImpl.checkAndUpdate",
+        "hadoop-hdfs-project.hadoop-hdfs.src.main.java.org.apache.hadoop.hdfs.server.datanode.metrics.DataNodeMetrics.incrReplaceBlockOpToOtherHost",
+        "hadoop-hdfs-project.hadoop-hdfs.src.main.java.org.apache.hadoop.hdfs.server.datanode.DataNode.handleVolumeFailures",
+        "hadoop-hdfs-project.hadoop-hdfs.src.main.java.org.apache.hadoop.hdfs.server.datanode.DirectoryScanner.reconcile"
+    ],
+    "HDFS-17824.json": [
+        "hadoop-hdfs-project.hadoop-hdfs.src.main.java.org.apache.hadoop.hdfs.server.datanode.DirectoryScanner.DirectoryScanner"
+    ]
+}

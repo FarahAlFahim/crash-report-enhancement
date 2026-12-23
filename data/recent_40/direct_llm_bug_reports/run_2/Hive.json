@@ -1,0 +1,406 @@
+[
+    {
+        "filename": "HIVE-27775.json",
+        "creation_time": "2023-10-06T12:04:43.000+0000",
+        "bug_report": {
+            "Title": "DirectSQL and JDO results are different when fetching partitions by timestamp in DST shift",
+            "Description": "The issue arises when fetching partitions by a specific timestamp that falls during a Daylight Saving Time (DST) shift in the Europe/Paris timezone. The timestamp '2023-03-26 02:30:00' does not exist due to the DST transition, yet it is valid in Hive's TIMESTAMP data type, which is timezone agnostic. The discrepancy occurs when the ObjectStore#getPartitionsByExpr method is invoked, leading to different results between DirectSQL and JDO paths. DirectSQL retrieves one partition as expected, while JDO returns none, causing a mismatch and subsequent error in the VerifyingObjectStore.",
+            "StackTrace": [
+                "2023-10-06T03:51:19,406 ERROR [80252df4-3fdc-4971-badf-ad67ce8567c7 main] metastore.VerifyingObjectStore: Lists are not the same size: SQL 1, ORM 0",
+                "2023-10-06T03:51:19,409 ERROR [80252df4-3fdc-4971-badf-ad67ce8567c7 main] metastore.RetryingHMSHandler: MetaException(message:Lists are not the same size: SQL 1, ORM 0)",
+                "at org.apache.hadoop.hive.metastore.VerifyingObjectStore.verifyLists(VerifyingObjectStore.java:148)",
+                "at org.apache.hadoop.hive.metastore.VerifyingObjectStore.getPartitionsByExpr(VerifyingObjectStore.java:88)",
+                "at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)",
+                "at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)",
+                "at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)",
+                "at java.lang.reflect.Method.invoke(Method.java:498)",
+                "at org.apache.hadoop.hive.metastore.RawStoreProxy.invoke(RawStoreProxy.java:97)",
+                "at com.sun.proxy.$Proxy57.getPartitionsByExpr(Unknown Source)",
+                "at org.apache.hadoop.hive.metastore.HMSHandler.get_partitions_spec_by_expr(HMSHandler.java:7330)",
+                "at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)",
+                "at sun.reflect.NativeMethodAccessorImpl.invoke(Native Method)",
+                "at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)",
+                "at java.lang.reflect.Method.invoke(Method.java:498)",
+                "at org.apache.hadoop.hive.metastore.RetryingHMSHandler.invokeInternal(RetryingHMSHandler.java:98)",
+                "at org.apache.hadoop.hive.metastore.AbstractHMSHandlerProxy.invoke(AbstractHMSHandler.java:82)",
+                "at com.sun.proxy.$Proxy59.get_partitions_spec_by_expr(Unknown Source)",
+                "at org.apache.hadoop.hive.metastore.HiveMetaStoreClient.getPartitionsSpecByExprInternal(HiveMetaStoreClient.java:2472)",
+                "at org.apache.hadoop.hive.ql.metadata.HiveMetaStoreClientWithLocalCache.getPartitionsSpecByExprInternal(HiveMetaStoreClientWithLocalCache.java:396)",
+                "at org.apache.hadoop.hive.ql.metadata.SessionHiveMetaStoreClient.getPartitionsSpecByExprInternal(SessionHiveMetaStoreClient.java:2279)",
+                "at org.apache.hadoop.hive.metastore.HiveMetaStoreClient.listPartitionsSpecByExpr(HiveMetaStoreClient.java:2484)",
+                "at org.apache.hadoop.hive.ql.metadata.SessionHiveMetaStoreClient.listPartitionsSpecByExpr(SessionHiveMetaStoreClient.java:1346)",
+                "at org.apache.hadoop.hive.metastore.Hive.getPartitionsByExpr(Hive.java:4507)",
+                "at org.apache.hadoop.hive.ql.optimizer.ppr.PartitionPruner.getPartitionsFromServer(PartitionPruner.java:457)",
+                "at org.apache.hadoop.hive.ql.optimizer.ppr.PartitionPruner.prune(PartitionPruner.java:230)",
+                "at org.apache.hadoop.hive.ql.optimizer.calcite.RelOptHiveTable.computePartitionList(RelOptHiveTable.java:480)",
+                "at org.apache.hadoop.hive.ql.optimizer.calcite.rules.HivePartitionPruneRule.perform(HivePartitionPruneRule.java:63)"
+            ],
+            "RootCause": "The root cause of the issue is the handling of timestamps that fall within a DST transition. The timestamp '2023-03-26 02:30:00' does not exist in the Europe/Paris timezone, leading to discrepancies in partition retrieval between DirectSQL and JDO.",
+            "StepsToReproduce": [
+                "Create an external table with a timestamp partition in Hive.",
+                "Insert a record with the timestamp '2023-03-26 02:30:00'.",
+                "Execute a SELECT query to fetch partitions using the same timestamp.",
+                "Observe the results from DirectSQL and JDO paths."
+            ],
+            "ExpectedBehavior": "Both DirectSQL and JDO should return the same partition results when querying for the timestamp '2023-03-26 02:30:00'.",
+            "ObservedBehavior": "DirectSQL returns one partition while JDO returns zero partitions, leading to an error in the VerifyingObjectStore.",
+            "Suggestions": "Review the handling of timestamps during DST transitions in both DirectSQL and JDO implementations. Ensure that both methods correctly interpret and retrieve partitions for timestamps that do not exist in the specified timezone.",
+            "problem_location": {
+                "files": [
+                    "standalone-metastore.metastore-server.src.main.java.org.apache.hadoop.hive.metastore.HMSHandler.java",
+                    "standalone-metastore.metastore-common.src.main.java.org.apache.hadoop.hive.metastore.HiveMetaStoreClient.java",
+                    "ql.src.java.org.apache.hadoop.hive.ql.optimizer.ppr.PartitionPruner.java",
+                    "ql.src.java.org.apache.hadoop.hive.ql.metadata.Hive.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.hive.metastore.HMSHandler",
+                    "org.apache.hadoop.hive.metastore.HiveMetaStoreClient",
+                    "org.apache.hadoop.hive.ql.optimizer.ppr.PartitionPruner",
+                    "org.apache.hadoop.hive.ql.metadata.Hive"
+                ],
+                "methods": [
+                    "HMSHandler.get_partitions_spec_by_expr",
+                    "HiveMetaStoreClient.listPartitionsSpecByExpr",
+                    "PartitionPruner.getPartitionsFromServer",
+                    "Hive.getPartitionsByExpr"
+                ]
+            },
+            "possible_fix": "Modify the partition retrieval logic in both DirectSQL and JDO to handle timestamps that fall within DST transitions correctly. This may involve adjusting the logic to account for non-existent timestamps in specific timezones."
+        }
+    },
+    {
+        "filename": "HIVE-27777.json",
+        "creation_time": "2023-10-08T23:48:27.000+0000",
+        "bug_report": {
+            "Title": "CBO fails on multi insert overwrites with common group expression",
+            "Description": "The issue arises during the execution of a query that involves multiple INSERT OVERWRITE statements with a common GROUP BY expression. The query fails when the CBO (Cost-Based Optimizer) pulls a constant filter expression into the SELECT clause, which leads to a situation where the common group method expects all columns to be non-constants. This results in a SemanticException indicating that an expression is not in the GROUP BY clause.",
+            "StackTrace": [
+                "org.apache.hadoop.hive.ql.parse.SemanticException: Line 6:16 Expression not in GROUP BY key '0'",
+                "at org.apache.hadoop.hive.ql.parse.SemanticAnalyzer.genAllExprNodeDesc(SemanticAnalyzer.java:13509)",
+                "at org.apache.hadoop.hive.ql.parse.SemanticAnalyzer.genExprNodeDesc(SemanticAnalyzer.java:13451)",
+                "at org.apache.hadoop.hive.ql.parse.SemanticAnalyzer.genExprNodeDesc(SemanticAnalyzer.java:13419)",
+                "at org.apache.hadoop.hive.ql.parse.SemanticAnalyzer.genFilterPlan(SemanticAnalyzer.java:3727)",
+                "at org.apache.hadoop.hive.ql.parse.SemanticAnalyzer.genFilterPlan(SemanticAnalyzer.java:3707)",
+                "at org.apache.hadoop.hive.ql.parse.SemanticAnalyzer.genGroupByPlan1ReduceMultiGBY(SemanticAnalyzer.java:6514)",
+                "at org.apache.hadoop.hive.ql.parse.SemanticAnalyzer.genBodyPlan(SemanticAnalyzer.java:11415)",
+                "at org.apache.hadoop.hive.ql.parse.SemanticAnalyzer.genPlan(SemanticAnalyzer.java:12343)",
+                "at org.apache.hadoop.hive.ql.parse.SemanticAnalyzer.genPlan(SemanticAnalyzer.java:12209)",
+                "at org.apache.hadoop.hive.ql.parse.CalcitePlanner.genOPTree(CalcitePlanner.java:634)",
+                "at org.apache.hadoop.hive.ql.parse.SemanticAnalyzer.analyzeInternal(SemanticAnalyzer.java:13073)",
+                "at org.apache.hadoop.hive.ql.parse.CalcitePlanner.analyzeInternal(CalcitePlanner.java:465)",
+                "at org.apache.hadoop.hive.ql.parse.BaseSemanticAnalyzer.analyze(BaseSemanticAnalyzer.java:327)",
+                "at org.apache.hadoop.hive.ql.Compiler.analyze(Compiler.java:224)",
+                "at org.apache.hadoop.hive.ql.Compiler.compile(Compiler.java:107)",
+                "at org.apache.hadoop.hive.ql.Driver.compile(Driver.java:519)",
+                "at org.apache.hadoop.hive.ql.Driver.compileInternal(Driver.java:471)",
+                "at org.apache.hadoop.hive.ql.Driver.compileAndRespond(Driver.java:436)",
+                "at org.apache.hadoop.hive.ql.Driver.compileAndRespond(Driver.java:430)",
+                "at org.apache.hadoop.hive.ql.reexec.ReExecDriver.compileAndRespond(ReExecDriver.java:121)",
+                "at org.apache.hadoop.hive.ql.reexec.ReExecDriver.run(ReExecDriver.java:227)",
+                "at org.apache.hadoop.hive.cli.CliDriver.processLocalCmd(CliDriver.java:257)",
+                "at org.apache.hadoop.hive.cli.CliDriver.processCmd1(CliDriver.java:201)",
+                "at org.apache.hadoop.hive.cli.CliDriver.processCmd(CliDriver.java:127)",
+                "at org.apache.hadoop.hive.cli.CliDriver.processLine(CliDriver.java:425)",
+                "at org.apache.hadoop.hive.cli.CliDriver.processLine(CliDriver.java:356)",
+                "at org.apache.hadoop.hive.ql.QTestUtil.executeClientInternal(QTestUtil.java:733)",
+                "at org.apache.hadoop.hive.ql.QTestUtil.executeClient(QTestUtil.java:703)",
+                "at org.apache.hadoop.hive.cli.control.CoreCliDriver.runTest(CoreCliDriver.java:115)",
+                "at org.apache.hadoop.hive.cli.control.CliAdapter.runTest(CliAdapter.java:157)"
+            ],
+            "RootCause": "The root cause of the issue is that the CBO pulls a constant filter expression into the SELECT clause, which leads to the common group method expecting all columns to be non-constants. This results in a failure when the query is analyzed, as the generated expression does not conform to the expected structure for GROUP BY clauses.",
+            "StepsToReproduce": [
+                "Execute the following SQL statement:",
+                "FROM (select key, f1 FROM tbl1 where key=5) a",
+                "INSERT OVERWRITE TABLE tbl2 partition(key=5) select f1 WHERE key > 0 GROUP by f1",
+                "INSERT OVERWRITE TABLE tbl2 partition(key=6) select f1 WHERE key > 0 GROUP by f1;"
+            ],
+            "ExpectedBehavior": "The query should execute successfully, inserting the results into the specified partitions of tbl2 without any errors.",
+            "ObservedBehavior": "The query fails with a SemanticException indicating that an expression is not in the GROUP BY clause.",
+            "Suggestions": "Review the handling of constant expressions in the CBO and ensure that the common group method can accommodate constant values in the context of GROUP BY clauses. Consider modifying the logic to prevent constants from being pulled into the SELECT clause when they are part of a GROUP BY operation.",
+            "problem_location": {
+                "files": [
+                    "ql/src/java/org/apache/hadoop/hive/ql/parse/SemanticAnalyzer.java",
+                    "ql/src/java/org/apache/hadoop/hive/ql/Compiler.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.hive.ql.parse.SemanticAnalyzer",
+                    "org.apache.hadoop.hive.ql.Compiler"
+                ],
+                "methods": [
+                    "SemanticAnalyzer.genPlan",
+                    "SemanticAnalyzer.genBodyPlan",
+                    "SemanticAnalyzer.genGroupByPlan1ReduceMultiGBY",
+                    "Compiler.analyze"
+                ]
+            },
+            "possible_fix": "Modify the genGroupByPlan1ReduceMultiGBY method to handle cases where constant expressions are involved in GROUP BY clauses. Ensure that the logic correctly identifies and processes constant values without causing a failure in the analysis phase."
+        }
+    },
+    {
+        "filename": "HIVE-27788.json",
+        "creation_time": "2023-10-12T02:58:01.000+0000",
+        "bug_report": {
+            "Title": "Exception when join has 2 Group By operators in the same branch in the same reducer",
+            "Description": "A runtime exception occurs during a sort-merge join operation when two Group By operators are present in the same branch of the reducer. The exception is triggered due to an attempt to overwrite the nextKeyWritables array, which indicates that the join operation is trying to process multiple groups simultaneously without properly managing the state of the keys.",
+            "StackTrace": [
+                "Caused by: java.lang.RuntimeException: org.apache.hadoop.hive.ql.metadata.HiveException: Hive Runtime Error while processing row",
+                "at org.apache.hadoop.hive.ql.exec.tez.ReduceRecordSource.pushRecord(ReduceRecordSource.java:313)",
+                "at org.apache.hadoop.hive.ql.exec.tez.ReduceRecordProcessor.run(ReduceRecordProcessor.java:291)",
+                "at org.apache.hadoop.hive.ql.exec.tez.TezProcessor.initializeAndRunProcessor(TezProcessor.java:293)",
+                "... 15 more",
+                "Caused by: org.apache.hadoop.hive.ql.metadata.HiveException: Hive Runtime Error while processing row",
+                "at org.apache.hadoop.hive.ql.exec.tez.ReduceRecordSource$GroupIterator.next(ReduceRecordSource.java:387)",
+                "at org.apache.hadoop.hive.ql.exec.tez.ReduceRecordSource.pushRecord(ReduceRecordSource.java:303)",
+                "... 17 more",
+                "Caused by: org.apache.hadoop.hive.ql.metadata.HiveException: Attempting to overwrite nextKeyWritables[1]",
+                "at org.apache.hadoop.hive.ql.exec.CommonMergeJoinOperator.joinOneGroup(CommonMergeJoinOperator.java:392)",
+                "at org.apache.hadoop.hive.ql.exec.CommonMergeJoinOperator.joinOneGroup(CommonMergeJoinOperator.java:372)",
+                "at org.apache.hadoop.hive.ql.exec.CommonMergeJoinOperator.process(CommonMergeJoinOperator.java:316)",
+                "at org.apache.hadoop.hive.ql.exec.Operator.forward(Operator.java:888)",
+                "at org.apache.hadoop.hive.ql.exec.SelectOperator.process(SelectOperator.java:94)",
+                "at org.apache.hadoop.hive.ql.exec.Operator.forward(Operator.java:888)",
+                "at org.apache.hadoop.hive.ql.exec.FilterOperator.process(FilterOperator.java:127)",
+                "at org.apache.hadoop.hive.ql.exec.Operator.forward(Operator.java:888)",
+                "at org.apache.hadoop.hive.ql.exec.PTFOperator$PTFInvocation.handleOutputRows(PTFOperator.java:337)",
+                "at org.apache.hadoop.hive.ql.exec.PTFOperator$PTFInvocation.processRow(PTFOperator.java:325)",
+                "at org.apache.hadoop.hive.ql.exec.PTFOperator.process(PTFOperator.java:139)",
+                "at org.apache.hadoop.hive.ql.exec.Operator.forward(Operator.java:888)",
+                "at org.apache.hadoop.hive.ql.exec.SelectOperator.process(SelectOperator.java:94)",
+                "at org.apache.hadoop.hive.ql.exec.tez.ReduceRecordSource$GroupIterator.next(ReduceRecordSource.java:372)",
+                "... 18 more"
+            ],
+            "RootCause": "The root cause of the issue is that the join operation in the CommonMergeJoinOperator is attempting to overwrite the nextKeyWritables array when processing multiple groups simultaneously, which leads to a HiveException.",
+            "StepsToReproduce": [
+                "Create a Hive query that includes a sort-merge join with two Group By operators in the same branch.",
+                "Execute the query and observe the runtime exception."
+            ],
+            "ExpectedBehavior": "The join operation should process the groups correctly without throwing an exception, allowing for successful completion of the query.",
+            "ObservedBehavior": "A runtime exception occurs, indicating an attempt to overwrite the nextKeyWritables array, causing the query to fail.",
+            "Suggestions": "Review the logic in the CommonMergeJoinOperator to ensure that the nextKeyWritables array is managed correctly when processing multiple groups. Implement checks to prevent overwriting existing keys.",
+            "problem_location": {
+                "files": [
+                    "ql/src/java/org/apache/hadoop/hive/ql/exec/CommonMergeJoinOperator.java",
+                    "ql/src/java/org/apache/hadoop/hive/ql/exec/PTFOperator.java",
+                    "ql/src/java/org/apache/hadoop/hive/ql/exec/tez/ReduceRecordSource.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.hive.ql.exec.CommonMergeJoinOperator",
+                    "org.apache.hadoop.hive.ql.exec.PTFOperator",
+                    "org.apache.hadoop.hive.ql.exec.tez.ReduceRecordSource"
+                ],
+                "methods": [
+                    "CommonMergeJoinOperator.joinOneGroup",
+                    "CommonMergeJoinOperator.process",
+                    "PTFOperator.process",
+                    "ReduceRecordSource.pushRecord"
+                ]
+            },
+            "possible_fix": "In the CommonMergeJoinOperator class, modify the processKey method to handle cases where nextKeyWritables is already set. Ensure that it does not attempt to overwrite existing keys unless they are cleared or processed correctly."
+        }
+    },
+    {
+        "filename": "HIVE-27805.json",
+        "creation_time": "2023-10-17T13:33:09.000+0000",
+        "bug_report": {
+            "Title": "Hive server2 connections limits bug",
+            "Description": "When attempting to connect to a non-existent database using JDBC on a HiveServer2 instance configured with a connection limit per user, the system fails to release connection attempts upon session initialization errors. This leads to the user exceeding their connection limit, resulting in subsequent connection attempts being rejected even for valid databases.",
+            "StackTrace": [
+                "org.apache.hive.service.cli.HiveSQLException: Failed to open new session: Database not_exists_db does not exist",
+                "at org.apache.hive.service.cli.session.SessionManager.createSession(SessionManager.java:434)",
+                "at org.apache.hive.service.cli.session.SessionManager.openSession(SessionManager.java:373)",
+                "at org.apache.hive.service.cli.CLIService.openSession(CLIService.java:187)",
+                "at org.apache.hive.service.cli.thrift.ThriftCLIService.getSessionHandle(ThriftCLIService.java:475)",
+                "at org.apache.hive.service.cli.thrift.ThriftCLIService.OpenSession(ThriftCLIService.java:322)",
+                "at org.apache.hive.service.rpc.thrift.TCLIService$Processor$OpenSession.getResult(TCLIService.java:1497)",
+                "at org.apache.hive.service.rpc.thrift.TCLIService$Processor$OpenSession.getResult(TCLIService.java:1482)",
+                "at org.apache.thrift.ProcessFunction.process(ProcessFunction.java:39)",
+                "at org.apache.thrift.TBaseProcessor.process(TBaseProcessor.java:39)",
+                "at org.apache.hive.service.auth.TSetIpAddressProcessor.process(TSetIpAddressProcessor.java:56)",
+                "at org.apache.thrift.server.TThreadPoolServer$WorkerProcess.run(TThreadPoolServer.java:286)",
+                "at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1149)",
+                "at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)",
+                "at java.lang.Thread.run(Thread.java:750)",
+                "Caused by: org.apache.hive.service.cli.HiveSQLException: Database dw_aeolus does not exist",
+                "at org.apache.hive.service.cli.session.HiveSessionImpl.configureSession(HiveSessionImpl.java:294)",
+                "at org.apache.hive.service.cli.session.HiveSessionImpl.open(HiveSessionImpl.java:199)",
+                "at org.apache.hive.service.cli.session.SessionManager.createSession(SessionManager.java:425)"
+            ],
+            "RootCause": "The root cause of the issue is that the method `incrementConnections` in the `SessionManager` class does not decrement the connection count when a session initialization fails due to a non-existent database. This leads to the connection limit being reached prematurely.",
+            "StepsToReproduce": [
+                "1. Configure HiveServer2 with a connection limit per user (e.g., hive.server2.limit.connections.per.user=10).",
+                "2. Attempt to connect to a non-existent database using JDBC.",
+                "3. Observe the error message indicating that the database does not exist.",
+                "4. Attempt to connect to a valid database after exceeding the connection limit."
+            ],
+            "ExpectedBehavior": "The system should allow connection attempts to valid databases even after a failed attempt to connect to a non-existent database, as long as the total number of successful connections does not exceed the configured limit.",
+            "ObservedBehavior": "After exceeding the connection limit due to failed attempts to connect to a non-existent database, all subsequent connection attempts are rejected, even for valid databases.",
+            "Suggestions": "Implement a mechanism to decrement the connection count in the `incrementConnections` method when a session initialization fails. This could involve adding a try-catch block around the connection increment logic to ensure that it is only executed when a session is successfully created.",
+            "problem_location": {
+                "files": [
+                    "service/src/java/org/apache/hive/service/cli/session/SessionManager.java",
+                    "service/src/java/org/apache/hive/service/cli/session/HiveSessionImpl.java"
+                ],
+                "classes": [
+                    "org.apache.hive.service.cli.session.SessionManager",
+                    "org.apache.hive.service.cli.session.HiveSessionImpl"
+                ],
+                "methods": [
+                    "SessionManager.incrementConnections",
+                    "SessionManager.createSession",
+                    "HiveSessionImpl.configureSession"
+                ]
+            },
+            "possible_fix": "In the `incrementConnections` method of `SessionManager`, add logic to decrement the connection count if the session creation fails. For example:\n\n```java\ntry {\n    // Increment connection count logic\n} catch (HiveSQLException e) {\n    // Decrement connection count logic here\n}\n```"
+        }
+    },
+    {
+        "filename": "HIVE-27847.json",
+        "creation_time": "2023-11-03T15:35:49.000+0000",
+        "bug_report": {
+            "Title": "Prevent query Failures on Numeric <-> Timestamp",
+            "Description": "In the Master/4.0.0-alpha-1 branches, an error occurs when attempting to convert NUMERIC types to TIMESTAMP due to strict conversion rules enforced by Hive. The error message indicates that casting NUMERIC types to TIMESTAMP is prohibited when the configuration 'hive.strict.timestamp.conversion' is set to true. This issue arises during the execution of a query that attempts to cast a NUMERIC value derived from a string representation of a timestamp.",
+            "StackTrace": [
+                "Caused by: org.apache.hadoop.hive.ql.exec.UDFArgumentException: Casting NUMERIC types to TIMESTAMP is prohibited (hive.strict.timestamp.conversion)",
+                "at org.apache.hadoop.hive.ql.udf.generic.GenericUDFTimestamp.initialize(GenericUDFTimestamp.java:91)",
+                "at org.apache.hadoop.hive.ql.udf.generic.GenericUDF.initializeAndFoldConstants(GenericUDF.java:149)",
+                "at org.apache.hadoop.hive.ql.exec.ExprNodeGenericFuncEvaluator.initialize(ExprNodeGenericFuncEvaluator.java:184)",
+                "at org.apache.hadoop.hive.ql.exec.Operator.initEvaluators(Operator.java:1073)",
+                "at org.apache.hadoop.hive.ql.exec.Operator.initEvaluatorsAndReturnStruct(Operator.java:1099)",
+                "at org.apache.hadoop.hive.ql.exec.SelectOperator.initializeOp(SelectOperator.java:74)",
+                "at org.apache.hadoop.hive.ql.exec.Operator.initialize(Operator.java:360)"
+            ],
+            "RootCause": "The root cause of the issue is the strict enforcement of type conversion rules in Hive, specifically the prohibition against casting NUMERIC types to TIMESTAMP when 'hive.strict.timestamp.conversion' is set to true. This is enforced in the 'GenericUDFTimestamp.initialize' method.",
+            "StepsToReproduce": [
+                "1. Create a CSV file with NUMERIC timestamps.",
+                "2. Create an external Hive table pointing to the CSV file.",
+                "3. Set 'hive.strict.timestamp.conversion' to true.",
+                "4. Execute a query that attempts to cast the NUMERIC values to TIMESTAMP."
+            ],
+            "ExpectedBehavior": "The query should successfully convert NUMERIC values to TIMESTAMP without throwing an exception.",
+            "ObservedBehavior": "The query fails with an exception indicating that casting NUMERIC types to TIMESTAMP is prohibited.",
+            "Suggestions": "Consider changing the configuration 'hive.strict.timestamp.conversion' to false if casting is necessary. Alternatively, modify the query to ensure that the values being cast are not of NUMERIC type or handle the conversion differently.",
+            "problem_location": {
+                "files": [
+                    "ql/src/java/org/apache/hadoop/hive/ql/exec/tez/MapRecordProcessor.java",
+                    "ql/src/java/org/apache/hadoop/hive/ql/udf/generic/GenericUDFTimestamp.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.hive.ql.exec.tez.MapRecordProcessor",
+                    "org.apache.hadoop.hive.ql.udf.generic.GenericUDFTimestamp"
+                ],
+                "methods": [
+                    "MapRecordProcessor.init",
+                    "GenericUDFTimestamp.initialize"
+                ]
+            },
+            "possible_fix": "To resolve this issue, you can either set 'hive.strict.timestamp.conversion' to false in your Hive configuration or modify the query to avoid casting NUMERIC types to TIMESTAMP. For example, you could convert the NUMERIC value to a STRING first and then to TIMESTAMP, or ensure that the data types being processed are compatible."
+        }
+    },
+    {
+        "filename": "HIVE-27943.json",
+        "creation_time": "2023-12-07T15:15:34.000+0000",
+        "bug_report": {
+            "Title": "NPE in VectorMapJoinCommonOperator.setUpHashTable when running query with join on date",
+            "Description": "A NullPointerException (NPE) occurs in the method `setUpHashTable` of `VectorMapJoinCommonOperator` when executing a join query on date fields. This issue arises during the initialization of the hash table used for the join operation, specifically when the hash table implementation type is not properly set or when the map join tables are not correctly initialized.",
+            "StackTrace": [
+                "2023-12-07T07:06:39,744 ERROR [TezTR-592758_1_2_1_0_0] tez.TezProcessor: Failed initializeAndRunProcessor",
+                "java.lang.RuntimeException: Map operator initialization failed",
+                "at org.apache.hadoop.hive.ql.exec.tez.MapRecordProcessor.init(MapRecordProcessor.java:351)",
+                "at org.apache.hadoop.hive.ql.exec.tez.TezProcessor.initializeAndRunProcessor(TezProcessor.java:292)",
+                "at org.apache.hadoop.hive.ql.exec.tez.TezProcessor.run(TezProcessor.java:276)",
+                "at org.apache.tez.runtime.LogicalIOProcessorRuntimeTask.run(LogicalIOProcessorRuntimeTask.java:381)",
+                "at org.apache.tez.runtime.task.TaskRunner2Callable$1.run(TaskRunner2Callable.java:82)",
+                "at java.security.AccessController.doPrivileged(Native Method)",
+                "at javax.security.auth.Subject.doAs(Subject.java:422)",
+                "at org.apache.hadoop.security.UserGroupInformation.doAs(UserGroupInformation.java:1899)",
+                "at org.apache.tez.runtime.task.TaskRunner2Callable.callInternal(TaskRunner2Callable.java:69)",
+                "at org.apache.tez.runtime.task.TaskRunner2Callable.callInternal(TaskRunner2Callable.java:39)",
+                "at org.apache.tez.common.CallableWithNdc.call(CallableWithNdc.java:36)",
+                "at org.apache.hadoop.hive.llap.daemon.impl.StatsRecordingThreadPool$WrappedCallable.call(StatsRecordingThreadPool.java:118)",
+                "at java.util.concurrent.FutureTask.run(FutureTask.java:266)",
+                "at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1149)",
+                "at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)",
+                "at java.lang.Thread.run(Thread.java:748)",
+                "Caused by: java.lang.NullPointerException",
+                "at org.apache.hadoop.hive.ql.exec.vector.mapjoin.VectorMapJoinCommonOperator.setUpHashTable(VectorMapJoinCommonOperator.java:673)",
+                "at org.apache.hadoop.hive.ql.exec.vector.mapjoin.VectorMapJoinCommonOperator.completeInitializationOp(VectorMapJoinCommonOperator.java:634)",
+                "at org.apache.hadoop.hive.ql.exec.Operator.completeInitialization(Operator.java:450)",
+                "at org.apache.hadoop.hive.ql.exec.Operator.initialize(Operator.java:382)",
+                "at org.apache.hadoop.hive.ql.exec.Operator.initialize(Operator.java:549)",
+                "at org.apache.hadoop.hive.ql.exec.Operator.initializeChildren(Operator.java:503)",
+                "at org.apache.hadoop.hive.ql.exec.Operator.initialize(Operator.java:369)",
+                "at org.apache.hadoop.hive.ql.exec.tez.MapRecordProcessor.init(MapRecordProcessor.java:332)"
+            ],
+            "RootCause": "The root cause of the NPE is likely due to the `mapJoinTables` array being improperly initialized or containing null values, which leads to a failure when attempting to access elements within the `setUpHashTable` method.",
+            "StepsToReproduce": [
+                "Set hive.auto.convert.join=true;",
+                "Create table person (fname string, birthDate date);",
+                "Insert into person values ('Victor', '2023-11-27'), ('Alexandre', '2023-11-28');",
+                "Execute the query: SELECT * FROM person p1 INNER JOIN person p2 ON p1.birthDate=p2.birthDate;"
+            ],
+            "ExpectedBehavior": "The query should execute successfully and return the expected results of the join operation without throwing any exceptions.",
+            "ObservedBehavior": "The query fails with a NullPointerException during the initialization of the hash table in the VectorMapJoinCommonOperator.",
+            "Suggestions": "Ensure that the `mapJoinTables` array is properly initialized before it is accessed in the `setUpHashTable` method. Additionally, validate that the hash table implementation type is correctly set based on the input data types.",
+            "problem_location": {
+                "files": [
+                    "ql/src/java/org/apache/hadoop/hive/ql/exec/vector/mapjoin/VectorMapJoinCommonOperator.java",
+                    "ql/src/java/org/apache/hadoop/hive/ql/exec/tez/MapRecordProcessor.java"
+                ],
+                "classes": [
+                    "org.apache.hadoop.hive.ql.exec.vector.mapjoin.VectorMapJoinCommonOperator",
+                    "org.apache.hadoop.hive.ql.exec.tez.MapRecordProcessor"
+                ],
+                "methods": [
+                    "VectorMapJoinCommonOperator.setUpHashTable",
+                    "VectorMapJoinCommonOperator.completeInitializationOp",
+                    "MapRecordProcessor.init"
+                ]
+            },
+            "possible_fix": "In the `setUpHashTable` method, add checks to ensure that `mapJoinTables` is not null and contains valid entries before attempting to access its elements. For example:\n\n```java\nif (mapJoinTables == null || mapJoinTables.length == 0 || mapJoinTables[posSingleVectorMapJoinSmallTable] == null) {\n    throw new HiveException(\"Map join tables are not properly initialized.\");\n}\n```"
+        }
+    },
+    {
+        "filename": "HIVE-27951.json",
+        "creation_time": "2023-12-11T23:41:00.681+0000",
+        "bug_report": {
+            "Title": "HCatalog Dynamic Partitioning Fails with 'Partition Already Exists' Error",
+            "Description": "When attempting to insert data into a dynamically partitioned table using HCatalog, an error occurs if the target partition already exists. Specifically, if a table has multiple partitions (e.g., part1=x1, part2=y1) and an attempt is made to insert into a new partition (part1=x1, part2=y2), the system throws a 'path already exists' error due to the existing parent partition path.",
+            "StackTrace": [
+                "Partition already present with given partition key values : Data already exists in /user/hive/warehouse/target_data/part1=x1, duplicate publish not possible.",
+                "at org.apache.pig.backend.hadoop.executionengine.mapReduceLayer.PigOutputCommitter.commitJob(PigOutputCommitter.java:243)",
+                "at org.apache.hadoop.mapreduce.v2.app.commit.CommitterEventHandler$EventProcessor.handleJobCommit(CommitterEventHandler.java:286)",
+                "Caused by: org.apache.hive.hcatalog.common.HCatException : 2002 : Partition already present with given partition key values : Data already exists in /user/hive/warehouse/target_data/part1=x1, duplicate publish not possible.",
+                "at org.apache.hive.hcatalog.mapreduce.FileOutputCommitterContainer.moveTaskOutputs(FileOutputCommitterContainer.java:564)",
+                "at org.apache.hive.hcatalog.mapreduce.FileOutputCommitterContainer.registerPartitions(FileOutputCommitterContainer.java:949)",
+                "at org.apache.hive.hcatalog.mapreduce.FileOutputCommitterContainer.commitJob(FileOutputCommitterContainer.java:273)",
+                "at org.apache.pig.backend.hadoop.executionengine.mapReduceLayer.PigOutputCommitter.commitJob(PigOutputCommitter.java:241)"
+            ],
+            "RootCause": "The root cause of the issue is that the method 'moveTaskOutputs' in 'FileOutputCommitterContainer' checks if the destination directory for the partition already exists. If it does, it throws an HCatException indicating that a duplicate partition cannot be published. This occurs because the dynamic partitioning logic treats existing partitions as immutable, leading to the error when attempting to insert data into an already existing partition.",
+            "StepsToReproduce": [
+                "Create a source table with multiple partitions: create table source(id int, part1 string, part2 string);",
+                "Create a target table partitioned by part1 and part2: create table target(id int) partitioned by (part1 string, part2 string);",
+                "Insert values into the source table: insert into table source values (1, 'x1', 'y1'), (2, 'x1', 'y2');",
+                "Load the source table using HCatalog: A = load 'source' using org.apache.hive.hcatalog.pig.HCatLoader();",
+                "Filter the data for part2 = 'y1' and store it in the target table: B = filter A by (part2 == 'y1'); store B into 'target' USING org.apache.hive.hcatalog.pig.HCatStorer();",
+                "Filter the data for part2 = 'y2' and attempt to store it in the target table: C = filter A by (part2 == 'y2'); store C into 'target' USING org.apache.hive.hcatalog.pig.HCatStorer();"
+            ],
+            "ExpectedBehavior": "The system should allow the insertion of data into the new partition (part1=x1, part2=y2) without throwing an error, as long as the partition does not already exist.",
+            "ObservedBehavior": "The system throws a 'path already exists' error when attempting to insert data into an existing partition, preventing the operation from completing successfully.",
+            "Suggestions": "Implement a check before attempting to insert data into a partition to see if it already exists. If it does, either skip the insertion or handle it appropriately based on the use case. Additionally, consider modifying the logic in 'moveTaskOutputs' to allow for overwriting existing partitions if the table is mutable.",
+            "problem_location": {
+                "files": [
+                    "FileOutputCommitterContainer.java"
+                ],
+                "classes": [
+                    "org.apache.hive.hcatalog.mapreduce.FileOutputCommitterContainer"
+                ],
+                "methods": [
+                    "commitJob",
+                    "moveTaskOutputs",
+                    "registerPartitions"
+                ]
+            },
+            "possible_fix": "In the 'moveTaskOutputs' method, modify the logic to check if the partition already exists and handle it based on the table's mutability. For example, allow overwriting if the table is mutable or provide a more informative error message if the partition cannot be overwritten."
+        }
+    }
+]
